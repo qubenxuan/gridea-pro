@@ -93,6 +93,21 @@
         </div>
       </div>
 
+      <div class="grid grid-cols-[180px_1fr] items-start gap-4">
+        <label class="text-sm font-medium text-right text-muted-foreground pt-2">{{ $t('category.urlPath') }}</label>
+        <div class="w-full max-w-sm">
+          <Select v-model="categoryPathSelectValue">
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="category" title="example.com/category/xxx">{{ $t('settings.theme.default') }}</SelectItem>
+              <SelectItem value="__empty__" title="example.com/xxx">{{ $t('article.concise') }}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
 
       <div class="grid grid-cols-[180px_1fr] items-start gap-4">
         <label class="text-sm font-medium text-right text-muted-foreground pt-2">{{ $t('settings.basic.dateFormat')
@@ -155,13 +170,21 @@
         </div>
       </div>
 
+      <div class="grid grid-cols-[180px_1fr] items-center gap-4">
+        <label class="text-sm font-medium text-right text-muted-foreground">{{ $t('settings.basic.webpConvert') }}</label>
+        <div class="flex items-center gap-3">
+          <Switch :checked="!!form.webpConvertEnabled" @update:checked="(v: boolean) => form.webpConvertEnabled = v" size="sm" />
+          <span class="text-xs text-muted-foreground">{{ $t('settings.basic.webpConvertDesc') }}</span>
+        </div>
+      </div>
+
     </div>
 
     <footer-box>
       <div class="flex justify-end w-full">
         <Button
 variant="default"
-          class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-primary-foreground hover:bg-[var(--primary-solid-hover)] cursor-pointer"
+          class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
           @click="saveTheme">
           {{ $t('common.save') }}
         </Button>
@@ -190,11 +213,13 @@ import {
   DEFAULT_FEED_COUNT,
   DEFAULT_POST_PATH,
   DEFAULT_TAG_PATH,
+  DEFAULT_CATEGORY_PATH,
 } from '@/helpers/constants'
 import ga from '@/helpers/analytics'
 import { domain } from '@/wailsjs/go/models'
 import { EventsEmit, EventsOnce, BrowserOpenURL } from '@/wailsjs/runtime'
 import { SaveThemeConfigFromFrontend } from '@/wailsjs/go/facade/ThemeFacade'
+import { GetImageOptimizeSetting, SaveImageOptimizeSettingFromFrontend } from '@/wailsjs/go/facade/ImageOptimizeSettingFacade'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -212,7 +237,9 @@ const form = reactive({
   feedCount: DEFAULT_FEED_COUNT,
   postPath: DEFAULT_POST_PATH,
   tagPath: DEFAULT_TAG_PATH,
+  categoryPath: DEFAULT_CATEGORY_PATH,
   katexEnabled: true,
+  webpConvertEnabled: false,
 })
 
 const postPageSizeArray = computed({
@@ -257,6 +284,13 @@ const tagPathSelectValue = computed({
   },
 })
 
+const categoryPathSelectValue = computed({
+  get: () => (form.categoryPath === '' ? '__empty__' : String(form.categoryPath || '')),
+  set: (val: string) => {
+    form.categoryPath = val === '__empty__' ? '' : val
+  },
+})
+
 const urlFormats = UrlFormats
 
 const saveTheme = async () => {
@@ -271,6 +305,14 @@ const saveTheme = async () => {
   try {
     await SaveThemeConfigFromFrontend(themeConfig)
 
+    // 保存 WebP 转换设置
+    await SaveImageOptimizeSettingFromFrontend(
+      new domain.ImageOptimizeSetting({
+        enabled: form.webpConvertEnabled,
+        quality: 80,
+      })
+    )
+
     toast.success(t('settings.theme.configSaved'))
     ga('Theme', 'Theme - save', form.themeName)
 
@@ -282,7 +324,7 @@ const saveTheme = async () => {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   const config = siteStore.site.themeConfig
 
   form.themeName = config.themeName
@@ -296,7 +338,16 @@ onMounted(() => {
   form.feedCount = config.feedCount || DEFAULT_FEED_COUNT
   form.postPath = config.postPath || DEFAULT_POST_PATH
   form.tagPath = config.tagPath || DEFAULT_TAG_PATH
+  form.categoryPath = config.categoryPath || DEFAULT_CATEGORY_PATH
   form.katexEnabled = typeof config.katexEnabled === 'boolean' ? config.katexEnabled : true
+
+  // 加载 WebP 转换设置
+  try {
+    const imageOptSetting = await GetImageOptimizeSetting()
+    form.webpConvertEnabled = imageOptSetting.enabled
+  } catch {
+    // 设置不存在时使用默认值
+  }
 })
 
 const openPage = (url: string) => {

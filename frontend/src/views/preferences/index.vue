@@ -1,12 +1,12 @@
 <template>
   <div class="flex h-full min-h-[400px] w-full max-w-full bg-background rounded-xl overflow-hidden text-foreground">
     <!-- 左侧导航 -->
-    <div class="w-[200px] bg-sidebar py-4 px-2 border-r border-border">
+    <div class="w-[200px] bg-secondary/20 py-4 px-2 border-r border-border">
       <div class="flex flex-col gap-1">
         <div
 v-for="item in navItems" :key="item.key"
-          class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg cursor-pointer transition-all duration-200 text-sm text-muted-foreground hover:bg-[var(--primary-soft)]"
-          :class="{ 'bg-[var(--primary-soft)] text-[var(--primary-strong)] font-medium': activeTab === item.key }" @click="activeTab = item.key">
+          class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg cursor-pointer transition-all duration-200 text-sm text-muted-foreground hover:bg-secondary/50"
+          :class="{ 'bg-secondary text-foreground font-medium': activeTab === item.key }" @click="activeTab = item.key">
           <component :is="item.icon" class="size-5" />
           <span>{{ item.label }}</span>
         </div>
@@ -58,29 +58,29 @@ v-for="item in navItems" :key="item.key"
             <div
               class="group flex w-full min-w-0 max-w-full items-center gap-3 px-4 py-3 mb-2 rounded-lg border transition-all duration-200 overflow-hidden"
               :class="site.active
-                ? 'bg-[var(--primary-soft)] border-[var(--primary-border)]'
-                : 'bg-card border-border hover:bg-[var(--primary-soft)] hover:border-[var(--primary-border)]'">
+                ? 'bg-primary/5 border-primary/30'
+                : 'bg-card/50 border-border/50 hover:bg-primary/2 hover:border-primary/20'">
               <!-- 拖拽手柄 -->
-              <div class="handle flex-shrink-0 cursor-move text-muted-foreground opacity-60 hover:opacity-100">
+              <div class="handle flex-shrink-0 cursor-move text-muted-foreground/40 hover:text-muted-foreground">
                 <Bars3Icon class="size-3.5" />
               </div>
 
               <!-- 站点信息 -->
               <div class="flex-1 min-w-0 overflow-hidden">
                 <div class="text-sm font-medium text-foreground truncate block w-full">{{ site.name }}</div>
-                <div class="text-xs text-muted-foreground truncate mt-0.5 block w-full">{{ site.path }}</div>
+                <div class="text-xs text-muted-foreground/60 truncate mt-0.5 block w-full">{{ site.path }}</div>
               </div>
 
               <!-- 编辑按钮 -->
               <button
-                class="flex-shrink-0 text-muted-foreground hover:text-[var(--primary-strong)] transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
+                class="flex-shrink-0 text-muted-foreground/30 hover:text-foreground transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
                 @click="handleEditSite(site)">
                 <PencilIcon class="size-3.5" />
               </button>
 
               <!-- 删除按钮 -->
               <button
-                class="flex-shrink-0 text-muted-foreground hover:text-[var(--destructive-strong)] transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
+                class="flex-shrink-0 text-muted-foreground/30 hover:text-destructive transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
                 @click="handleDeleteSite(site)">
                 <TrashIcon class="size-3.5" />
               </button>
@@ -108,8 +108,8 @@ v-for="item in navItems" :key="item.key"
         <RadioGroup v-model="aiForm.mode" class="space-y-4">
           <!-- 内置模型 -->
           <label
-            class="flex items-start gap-3 p-4 rounded-lg border border-border cursor-pointer hover:border-[var(--primary-border)] transition-colors"
-            :class="{ 'border-[var(--primary-border)] bg-[var(--primary-soft)]': aiForm.mode === 'builtin' }">
+            class="flex items-start gap-3 p-4 rounded-lg border border-border cursor-pointer hover:border-primary/40 transition-colors"
+            :class="{ 'border-primary/60 bg-primary/5': aiForm.mode === 'builtin' }">
             <RadioGroupItem value="builtin" class="mt-0.5" />
             <div class="flex-1">
               <div class="text-sm font-medium text-foreground">
@@ -121,7 +121,7 @@ v-for="item in navItems" :key="item.key"
               </div>
               <div v-if="builtInModels.length > 0" class="text-xs text-muted-foreground mt-1.5">
                 {{ t('settings.ai.builtInModelsLabel') }}
-                <code class="px-1 py-0.5 mx-0.5 rounded bg-muted text-foreground" v-for="m in builtInModels"
+                <code class="px-1 py-0.5 mx-0.5 rounded bg-muted text-foreground/80" v-for="m in builtInModels"
                   :key="m">{{ m }}</code>
               </div>
               <div class="text-xs text-muted-foreground mt-1.5">
@@ -132,8 +132,8 @@ v-for="item in navItems" :key="item.key"
 
           <!-- 自定义模型 -->
           <label
-            class="flex items-start gap-3 p-4 rounded-lg border border-border cursor-pointer hover:border-[var(--primary-border)] transition-colors"
-            :class="{ 'border-[var(--primary-border)] bg-[var(--primary-soft)]': aiForm.mode === 'custom' }">
+            class="flex items-start gap-3 p-4 rounded-lg border border-border cursor-pointer hover:border-primary/40 transition-colors"
+            :class="{ 'border-primary/60 bg-primary/5': aiForm.mode === 'custom' }">
             <RadioGroupItem value="custom" class="mt-0.5" />
             <div class="flex-1">
               <div class="text-sm font-medium text-foreground">{{ t('settings.ai.modeCustom') }}</div>
@@ -203,7 +203,7 @@ v-for="item in navItems" :key="item.key"
                   <div class="flex-1 space-y-1.5">
                     <Input v-model="currentApiKey" type="password" placeholder="sk-..." />
                     <div v-if="currentProviderInfo?.apiKeyURL" class="text-xs">
-                      <a class="inline-flex items-center gap-1 text-[var(--primary-strong)] hover:underline cursor-pointer"
+                      <a class="inline-flex items-center gap-1 text-primary hover:underline cursor-pointer"
                         @click.prevent="openApiKeyURL(currentProviderInfo!.apiKeyURL)">
                         {{ t('settings.ai.getApiKey') }}
                         <ArrowTopRightOnSquareIcon class="size-3" />
@@ -216,7 +216,7 @@ v-for="item in navItems" :key="item.key"
                 <div v-if="aiForm.activeProvider" class="flex items-center gap-3">
                   <Label class="w-20 text-xs shrink-0">&nbsp;</Label>
                   <Button variant="outline" type="button"
-                    class="h-8 px-4 text-xs rounded-full border-[var(--primary-border)] text-[var(--primary-strong)] hover:bg-[var(--primary-soft)] cursor-pointer"
+                    class="h-8 px-4 text-xs rounded-full border-primary/30 text-primary hover:bg-primary/5 cursor-pointer"
                     :disabled="testingConnection" @click="handleTestConnection">
                     {{ testingConnection ? t('settings.ai.testing') : t('settings.ai.testConnection') }}
                   </Button>
@@ -228,7 +228,8 @@ v-for="item in navItems" :key="item.key"
 
         <div class="flex justify-end mt-6">
           <Button variant="default"
-            class="h-8 px-5 text-xs rounded-full bg-primary text-primary-foreground hover:bg-[var(--primary-solid-hover)] cursor-pointer"
+            :disabled="aiLoadFailed"
+            class="h-8 px-5 text-xs rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
             @click="saveAISetting">
             {{ t('common.save') }}
           </Button>
@@ -257,7 +258,7 @@ v-for="item in navItems" :key="item.key"
           <img src="@/assets/logo.png" class="w-20 h-20 mb-4" />
           <div class="text-xl font-semibold text-foreground mb-1">Gridea Pro</div>
           <div class="text-sm text-muted-foreground mb-4">{{ t('settings.system.version') }} {{ version }}</div>
-          <a class="text-[var(--primary-strong)] cursor-pointer hover:underline" @click.prevent="openWebsite">gridea.pro</a>
+          <a class="text-primary cursor-pointer hover:underline" @click.prevent="openWebsite">gridea.pro</a>
         </div>
       </div>
     </div>
@@ -286,22 +287,23 @@ v-for="item in navItems" :key="item.key"
         <DialogFooter class="gap-3">
           <Button
 variant="outline"
-            class="w-18 h-8 text-xs justify-center rounded-full border border-[var(--primary-border)] text-[var(--primary-strong)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-strong)] cursor-pointer"
+            class="w-18 h-8 text-xs justify-center rounded-full border border-primary/20 text-primary/80 hover:bg-primary/5 hover:text-primary cursor-pointer"
             @click="showAddDialog = false">{{ t('common.cancel') }}</Button>
           <Button
 variant="default"
-            class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-primary-foreground hover:bg-[var(--primary-solid-hover)] cursor-pointer"
+            class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
             :disabled="!newSiteName || !newSitePath" @click="confirmAddSite">{{ t('common.save') }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
 
     <!-- 删除确认对话框 -->
-    <DeleteConfirmDialog v-model:open="showDeleteDialog" :confirm-text="t('common.delete')" @confirm="confirmDeleteSite">
-      <template #description>
-        {{ t('settings.sites.confirmDelete') }}
-      </template>
-    </DeleteConfirmDialog>
+    <DeleteConfirmDialog
+      v-model:open="showDeleteDialog"
+      :confirm-text="t('common.delete')"
+      :content="t('settings.sites.confirmDelete')"
+      @confirm="confirmDeleteSite"
+    />
   </div>
 </template>
 
@@ -321,7 +323,7 @@ import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Check } from 'lucide-vue-next'
+import { Check } from '@lucide/vue'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import {
   SwatchIcon,
@@ -436,6 +438,8 @@ const useCustomModelId = ref(false) // 是否手动输入模型 ID（UI 状态�
 const customModelInput = ref('')
 const refreshingModels = ref(false)
 const testingConnection = ref(false)
+// AI 设置加载失败标志：读取失败时表单为空，禁止保存以免空值覆盖 AI Key/自定义厂商配置。
+const aiLoadFailed = ref(false)
 
 // 确保 customs[provider] 存在
 const ensureCustomEntry = (provider: string) => {
@@ -495,8 +499,13 @@ const loadAISetting = async () => {
     })
     // 同步当前厂商的 UI 状态
     refreshUIStateForCurrentProvider()
+    aiLoadFailed.value = false
   } catch (e) {
     console.error('Failed to load AI setting:', e)
+    // 加载失败（后端读配置报错，如文件损坏/IO）：禁止保存，否则空表单一存就把
+    // 磁盘上的 AI Key/自定义厂商配置覆盖成空值。
+    aiLoadFailed.value = true
+    toast.error(t('settings.loadFailedNoSave'))
   }
 }
 
@@ -604,6 +613,10 @@ const openApiKeyURL = (url: string) => {
 }
 
 const saveAISetting = async () => {
+  if (aiLoadFailed.value) {
+    toast.error(t('settings.loadFailedNoSave'))
+    return
+  }
   try {
     await SaveAISettingFromFrontend(aiForm.value)
     toast.success(t('settings.ai.saveSuccess'))

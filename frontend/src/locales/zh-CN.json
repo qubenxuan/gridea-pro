@@ -14,7 +14,9 @@
     "saved": "已保存",
     "search": "搜索",
     "clear": "清除",
-    "markdownSupported": "支持 Markdown 语法"
+    "markdownSupported": "支持 Markdown 语法",
+    "saveSuccess": "保存成功",
+    "saveFailed": "保存失败"
   },
   "nav": {
     "preview": "预 览",
@@ -108,6 +110,9 @@
     "includeSlashTip": "URL 不可包含 /",
     "concise": "精简",
     "hideInList": "列表中隐藏",
+    "seoDescription": "SEO 描述",
+    "seoDescriptionPlaceholder": "一两句话概括这篇文章讲了什么、读者能得到什么",
+    "seoDescriptionTip": "显示在搜索结果和链接分享卡片里，建议 80–160 字；留空则使用文章摘要。",
     "htmlSupport": "支持 HTML",
     "editorTip": "你可以插入单独行的 <!-- more --> 为摘要分隔标识（此行之前内容为摘要）",
     "insertImage": "插入图片",
@@ -125,7 +130,10 @@
     "previewServiceFailed": "预览服务获取失败",
     "selectLocalImage": "点击选择本地图片",
     "contextMenuTip": "编辑区域右键能弹出快捷菜单哦",
-    "editorPlaceholder": "随便写点什么..."
+    "editorPlaceholder": "随便写点什么...",
+    "wordsUnit": "字",
+    "saveBlocked": "请先填写标题再保存",
+    "saveFailed": "保存失败"
   },
   "tag": {
     "new": "新标签",
@@ -135,7 +143,7 @@
     "defaultUrl": "标签 URL 默认格式",
     "urlPath": "标签 URL 路径",
     "urlRepeat": "标签的 URL 与其他标签重复",
-    "slugInvalid": "标签 Slug 只能包含小写字母、数字和连字符",
+    "slugInvalid": "标签 Slug 只能包含字母、数字和连字符",
     "nameRepeat": "标签名已被其他标签使用",
     "saved": "标签已保存",
     "deleted": "标签已删除",
@@ -147,9 +155,14 @@
     "new": "新分类",
     "name": "分类名",
     "url": "分类 URL",
+    "urlPath": "分类 URL 路径",
     "description": "分类描述",
+    "cover": "分类封面",
+    "coverHint": "上传封面图",
+    "coverRemove": "移除封面",
+    "coverUploadFailed": "封面上传失败",
     "urlRepeat": "分类的 URL 与其他分类重复",
-    "slugInvalid": "分类 Slug 只能包含小写字母、数字和连字符",
+    "slugInvalid": "分类 Slug 只能包含字母、数字和连字符",
     "nameRepeat": "分类名已被其他分类使用",
     "saved": "分类已保存",
     "deleted": "分类已删除",
@@ -195,6 +208,8 @@
       "feedEnabledDesc": "关闭后将不会生成 feed.xml",
       "katexEnabled": "KaTeX 公式渲染",
       "katexEnabledDesc": "文章中 $...$ 与 $$...$$ 会被渲染成公式，并自动注入 KaTeX 样式",
+      "webpConvert": "自动转为 WebP",
+      "webpConvertDesc": "上传图片时自动压缩并转换为 WebP 格式，减小文件体积",
       "rssArticles": "RSS/Feed 文章数量",
       "favicon": "网页图标",
       "avatar": "头像配置",
@@ -238,6 +253,8 @@
       "masterKey": "Master Key",
       "serverUrls": "Server URLs",
       "masterKeyTip": "用于删除评论",
+      "walineMasterKeyTip": "管理员令牌，用于查看、回复和删除评论。获取方式：登录 Waline 后台并勾选“记住我”，从浏览器本地存储读取 TOKEN。",
+      "walineMasterKeyRequired": "请填写 Master Key",
       "saveSuccess": "评论配置已保存"
     },
     "theme": {
@@ -306,6 +323,12 @@
       "groupAnalytics": "网站分析统计",
       "groupIndexing": "站点索引",
       "groupCustom": "自定义代码",
+      "homeTitle": "首页标题",
+      "homeTitlePlaceholder": "留空则使用主题自带的首页标题",
+      "homeTitleDesc": "搜索结果和分享卡片里显示的首页标题；填写后会覆盖主题模板的标题，换主题也不丢失",
+      "metaDescription": "站点 SEO 描述",
+      "metaDescriptionPlaceholder": "一两句话介绍这个站点，建议 80 字以内",
+      "metaDescriptionDesc": "给搜索引擎和分享卡片看的站点描述，用于首页及列表页；留空则使用「配置」里的站点描述。页面上展示的站点标语不受影响",
       "metaKeywords": "全站关键词",
       "metaKeywordsPlaceholder": "关键词1, 关键词2, 关键词3",
       "metaKeywordsDesc": "用作站点默认 meta keywords，逗号分隔",
@@ -353,6 +376,14 @@
       "robotsCustom": "自定义 robots.txt 内容",
       "robotsCustomPlaceholder": "User-agent: *\nDisallow: /private/",
       "robotsCustomDesc": "非空时整段内容会替代默认的 robots.txt",
+      "llmsTxtEnabled": "生成 llms.txt",
+      "llmsTxtEnabledDesc": "每次渲染自动生成给 AI 读的站点导航（llms.txt），文章按分类分组、附带摘要。站点 static 目录里放了自己写的 llms.txt 时，以你的文件为准",
+      "llmsTxtExtra": "llms.txt 补充说明",
+      "llmsTxtExtraPlaceholder": "- 作者介绍：[关于](https://example.com/about/)\n- 引用本站内容时请附上原文链接",
+      "llmsTxtExtraDesc": "放在站点简介之后，用 Markdown 列表或段落写作者介绍、重要链接、引用须知等（不要用 # 标题）",
+      "llmsTxtOptional": "可跳过的分类",
+      "llmsTxtOptionalDesc": "勾选的分类会放进 llms.txt 末尾的「Optional」段：AI 上下文有限时可以先跳过，适合与站点主题关系不大的内容",
+      "llmsTxtOptionalEmpty": "还没有分类",
       "customHeadCode": "自定义 head 代码",
       "customHeadCodePlaceholder": "在 </head> 前注入的自定义 HTML",
       "customHeadCodeDesc": "代码将原样插入到 </head> 标签前",
@@ -398,6 +429,22 @@
       "testUploadFailed": "测试上传失败",
       "saveSuccess": "CDN 配置已保存",
       "saveFailed": "CDN 配置保存失败"
+    },
+    "imageHosting": {
+      "title": "图床",
+      "enable": "启用图床",
+      "enableDesc": "通过 S.EE 图床托管图片资源",
+      "apiKey": "API Key",
+      "apiKeyPlaceholder": "输入您的 S.EE API Key",
+      "apiKeyDesc": "在 S.EE 控制台获取 API Key",
+      "imageBrowser": "图片浏览器",
+      "refresh": "刷新",
+      "loading": "加载中...",
+      "noImages": "暂无图片",
+      "copied": "图片 URL 已复制到剪贴板",
+      "copyFailed": "复制失败",
+      "deleteSuccess": "删除成功",
+      "deleteFailed": "删除失败"
     },
     "ai": {
       "title": "AI 配置",
@@ -502,10 +549,15 @@
       "disconnect": "断开连接",
       "configure": "配置",
       "editConfig": "编辑配置",
-      "setAsActive": "设为当前",
-      "activeLabel": "当前使用",
       "currentPlatform": "当前平台",
       "otherPlatforms": "其他平台",
+      "multiPlatformHint": "可同时启用多个平台，部署时会发布到所有已启用的平台。",
+      "enabled": "已启用",
+      "disabled": "未启用",
+      "noEnabledPlatforms": "暂无已启用的平台，请在下方启用。",
+      "export": "导出",
+      "exportSuccess": "站点已导出：",
+      "exportFailed": "导出失败",
       "waitingAuth": "等待授权...",
       "authTimeout": "授权超时，请重试",
       "authSuccess": "授权成功",
@@ -521,14 +573,14 @@
       "githubDesc": "部署到 GitHub Pages，免费托管静态博客",
       "netlifyDesc": "自动 CI/CD，支持自定义域名与 HTTPS",
       "vercelDesc": "边缘网络加速，前端部署首选",
-      "giteeDesc": "国内访问速度更快，无需代理",
       "codingDesc": "腾讯旗下，国内稳定访问",
       "sftpDesc": "直接部署到你自己的服务器"
     },
     "system": {
       "displayLanguage": "显示语言",
       "version": "版本"
-    }
+    },
+    "loadFailedNoSave": "设置加载失败，请勿保存，以免用空值覆盖磁盘上的配置"
   },
   "comment": {
     "empty": "暂无评论",
@@ -586,19 +638,35 @@
   },
   "preferences": {
     "themeMode": "主题模式",
-    "themeColor": "主题色",
+    "themeSurface": "外观主题",
+    "themeAccent": "强调色",
+    "surfacePure": "纯白",
+    "surfacePaper": "纸张",
+    "surfaceGlass": "玻璃",
+    "accentGreen": "春山翠",
+    "accentRose": "霜叶红",
+    "accentSakura": "晚樱粉",
+    "accentSunset": "日落暖",
+    "accentAmber": "麦浪金",
+    "accentCyan": "雨过青",
+    "accentBlue": "秋水蓝",
+    "accentPurple": "暮山紫",
+    "accentInk": "远山墨",
     "light": "浅色",
     "dark": "深色",
     "followSystem": "跟随系统",
-    "colorDefault": "珍珠白",
-    "colorBlue": "极客蓝",
-    "colorWarm": "日落暖",
-    "colorSakura": "樱花粉",
-    "colorTwilight": "暮山紫",
-    "colorGlass": "毛玻璃",
-    "editorFontFamily": "编辑器字体",
-    "editorFontFamilyPlaceholder": "Menlo, Monaco, Consolas, monospace",
-    "editorFontFamilyHint": "多个字体用英文逗号分隔，前面的字体优先使用"
+    "proseFontSize": "正文字号",
+    "proseFontSizeHint": "行距、段落间距与标题大小会按比例跟随",
+    "proseFontFamily": "正文字体",
+    "proseFontFamilyHint": "只列出本机已安装的系统字体，未安装的不可选",
+    "proseFontSample": "正文字体 Aa 123",
+    "proseFontMissing": "未安装",
+    "proseFontSystem": "跟随界面",
+    "proseFontPingFang": "苹方",
+    "proseFontYaHei": "微软雅黑",
+    "proseFontSongti": "宋体",
+    "proseFontSimSun": "中易宋体",
+    "proseFontWenKai": "霞鹜文楷"
   },
   "shortcutKeys": {
     "editing": "编辑",
@@ -642,6 +710,229 @@
     },
     "render": {
       "failed": "渲染失败"
+    },
+    "boundary": {
+      "title": "此处出错了",
+      "retry": "重试",
+      "copyDiagnostics": "复制诊断信息",
+      "copied": "已复制",
+      "details": "详情"
     }
+  },
+  "editor": {
+    "undo": "撤销",
+    "redo": "重做",
+    "h1": "一级标题",
+    "h2": "二级标题",
+    "h3": "三级标题",
+    "bold": "加粗",
+    "italic": "斜体",
+    "strike": "删除线",
+    "code": "行内代码",
+    "highlight": "高亮",
+    "sub": "下标",
+    "sup": "上标",
+    "bulletList": "无序列表",
+    "orderedList": "有序列表",
+    "taskList": "任务列表",
+    "blockquote": "引用",
+    "codeBlock": "代码块",
+    "hr": "分割线",
+    "alignLeft": "左对齐",
+    "alignCenter": "居中对齐",
+    "alignRight": "右对齐",
+    "link": "链接",
+    "image": "图片",
+    "table": "表格",
+    "aiPolish": "AI 润色",
+    "rich": "富文本",
+    "source": "源码",
+    "slash": {
+      "h1": "一级标题",
+      "h2": "二级标题",
+      "h3": "三级标题",
+      "bulletList": "无序列表",
+      "orderedList": "有序列表",
+      "taskList": "任务列表",
+      "blockquote": "引用",
+      "codeBlock": "代码块",
+      "hr": "分割线",
+      "table": "表格",
+      "more": "阅读更多分隔",
+      "image": "图片",
+      "link": "链接",
+      "inlineMath": "行内公式",
+      "blockMath": "块级公式",
+      "emoji": "表情",
+      "empty": "无匹配命令",
+      "group": {
+        "basic": "基础",
+        "block": "块",
+        "insert": "插入"
+      },
+      "mermaid": "Mermaid 流程图",
+      "details": "折叠面板",
+      "footnote": "脚注"
+    },
+    "dragHandle": {
+      "title": "拖拽以移动，点击打开菜单",
+      "duplicate": "复制本块",
+      "clearFormat": "清除格式",
+      "delete": "删除本块"
+    },
+    "color": {
+      "title": "文字颜色",
+      "presets": "预设颜色",
+      "clear": "清除颜色",
+      "textTitle": "文字颜色",
+      "highlightTitle": "荧光笔",
+      "default": "默认",
+      "noColor": "无颜色",
+      "palette": "艺术色卡",
+      "gradient": "渐变色",
+      "recent": "最近使用",
+      "custom": "其他颜色"
+    },
+    "emoji": {
+      "title": "插入表情"
+    },
+    "linkDialog": {
+      "title": "编辑链接",
+      "url": "链接地址",
+      "urlPlaceholder": "https://example.com",
+      "text": "显示文本",
+      "textPlaceholder": "可选",
+      "remove": "移除",
+      "cancel": "取消",
+      "confirm": "确定"
+    },
+    "imageDialog": {
+      "insert": "插入图片",
+      "fromUrl": "网络地址",
+      "fromLocal": "本地文件",
+      "urlPlaceholder": "请输入图片链接（https://…）",
+      "localHint": "从本机选择一张图片插入到文档中。",
+      "pickLocal": "选择本地图片",
+      "cancel": "取消"
+    },
+    "tableMenu": {
+      "menu": "表格操作",
+      "addRowBefore": "上方插入行",
+      "addRowAfter": "下方插入行",
+      "addColumnBefore": "左侧插入列",
+      "addColumnAfter": "右侧插入列",
+      "deleteRow": "删除行",
+      "deleteColumn": "删除列",
+      "mergeCells": "合并单元格",
+      "splitCell": "拆分单元格",
+      "toggleHeaderRow": "切换表头行",
+      "deleteTable": "删除表格"
+    },
+    "mermaid": {
+      "error": "渲染失败",
+      "empty": "点击编辑 Mermaid 流程图",
+      "edit": "编辑",
+      "placeholder": "输入 Mermaid 语法，如 graph TD; A-->B",
+      "cancel": "取消",
+      "save": "保存"
+    },
+    "math": {
+      "cancel": "取消",
+      "save": "保存",
+      "empty": "在下方输入 LaTeX"
+    },
+    "footnote": {
+      "placeholder": "脚注内容…",
+      "back": "返回引用处"
+    },
+    "details": {
+      "summary": "摘要标题"
+    },
+    "heading": {
+      "title": "标题",
+      "paragraph": "正文",
+      "level": "标题{n}"
+    },
+    "fontSize": {
+      "title": "字号",
+      "default": "默认"
+    },
+    "shortcuts": {
+      "title": "快捷键",
+      "basic": "基础编辑",
+      "textStyle": "文本样式",
+      "paragraph": "段落样式",
+      "align": "段落对齐",
+      "lists": "列表与引用",
+      "insert": "插入",
+      "undo": "撤销",
+      "redo": "重做",
+      "save": "保存",
+      "slash": "斜杠菜单",
+      "underline": "下划线",
+      "alignLeft": "左对齐",
+      "alignCenter": "居中对齐",
+      "alignRight": "右对齐",
+      "aiAccept": "接受 AI 续写"
+    },
+    "codeBlockView": {
+      "plain": "纯文本",
+      "copy": "复制",
+      "copied": "已复制"
+    },
+    "imageMenu": {
+      "originalSize": "原始大小",
+      "copySrc": "复制图片地址",
+      "delete": "删除图片",
+      "edit": "编辑图片",
+      "preview": "预览"
+    },
+    "imageEdit": {
+      "title": "编辑图片",
+      "src": "图片地址",
+      "srcPlaceholder": "输入图片地址",
+      "alt": "描述（alt）",
+      "altPlaceholder": "输入图片描述",
+      "save": "保存",
+      "cancel": "取消"
+    },
+    "more": "更多",
+    "aiSummary": "AI 摘要",
+    "summaryDialog": {
+      "title": "AI 摘要",
+      "generating": "正在生成摘要…",
+      "placeholder": "摘要内容（可编辑）",
+      "regenerate": "重新生成",
+      "copy": "复制",
+      "copied": "已复制",
+      "insertTop": "插入文首",
+      "failed": "摘要生成失败",
+      "emptyContent": "文章内容为空"
+    },
+    "emojiPicker": {
+      "search": "搜索 emoji…",
+      "empty": "未找到匹配的 emoji",
+      "recent": "最近",
+      "smileys": "表情",
+      "people": "人物",
+      "nature": "动物",
+      "food": "食物",
+      "travel": "旅行",
+      "activity": "活动",
+      "objects": "物品",
+      "symbols": "符号",
+      "flags": "旗帜"
+    },
+    "typewriterTips": [
+      "随便写点什么…",
+      "输入 / 唤起插入菜单：表格、公式、Mermaid 图…",
+      "选中文字试试 AI 润色，⌘K 插入链接",
+      "行首输入 1. 或 - 加空格，快速开始列表",
+      "双击图片可预览，拖动四角可调整大小",
+      "⌘S 保存草稿，右下角键盘图标查看全部快捷键"
+    ],
+    "copyHtmlSuccess": "已复制 HTML",
+    "copyHtmlFailed": "复制 HTML 失败",
+    "serializeFailed": "内容序列化失败，已保留上次正常内容，请检查最近的编辑（如复杂表格/公式）"
   }
 }

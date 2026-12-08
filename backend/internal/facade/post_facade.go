@@ -2,21 +2,30 @@ package facade
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"gridea-pro/backend/internal/domain"
 	"gridea-pro/backend/internal/service"
 	"gridea-pro/backend/internal/utils"
+	"strings"
+	"sync/atomic"
 	"time"
 )
 
 // PostFacade wraps PostService
 type PostFacade struct {
-	internal *service.PostService
+	// internal 用原子读写保存：切站（UpdateAppDir）会热替换它，
+	// 而 Wails 可能并发调用本 facade 的方法，原子读写避免"读到替换一半的状态"的 data race。
+	internal atomic.Pointer[service.PostService]
 }
 
 func NewPostFacade(s *service.PostService) *PostFacade {
-	return &PostFacade{internal: s}
+	f := &PostFacade{}
+	f.internal.Store(s)
+	return f
 }
+
+func (f *PostFacade) svc() *service.PostService { return f.internal.Load() }
 
 // PostDashboardDTO defines the data structure for post dashboard
 type PostDashboardDTO struct {
@@ -28,6 +37,7 @@ type PostDashboardDTO struct {
 type PostForm struct {
 	ID               string          `json:"id"`
 	Title            string          `json:"title"`
+	Description      string          `json:"description"`
 	CreatedAt        string          `json:"createdAt"`
 	Tags             []string        `json:"tags"`
 	TagIDs           []string        `json:"tagIds"`
@@ -48,7 +58,7 @@ func (f *PostFacade) LoadPosts() ([]domain.Post, error) {
 	if ctx == nil {
 		ctx = context.TODO()
 	}
-	return f.internal.LoadPosts(ctx)
+	return f.svc().LoadPosts(ctx)
 }
 
 func (f *PostFacade) LoadTags() ([]domain.Tag, error) {
@@ -56,7 +66,7 @@ func (f *PostFacade) LoadTags() ([]domain.Tag, error) {
 	if ctx == nil {
 		ctx = context.TODO()
 	}
-	return f.internal.LoadTags(ctx)
+	return f.svc().LoadTags(ctx)
 }
 
 func (f *PostFacade) SavePost(form PostForm) error {
@@ -70,7 +80,7 @@ func (f *PostFacade) SavePost(form PostForm) error {
 		return err
 	}
 
-	return f.internal.SavePost(ctx, post)
+	return f.svc().SavePost(ctx, post)
 }
 
 func (f *PostFacade) DeletePost(fileName string) error {
@@ -78,7 +88,7 @@ func (f *PostFacade) DeletePost(fileName string) error {
 	if ctx == nil {
 		ctx = context.TODO()
 	}
-	return f.internal.DeletePost(ctx, fileName)
+	return f.svc().DeletePost(ctx, fileName)
 }
 
 func (f *PostFacade) UploadImages(files []domain.UploadedFile) ([]string, error) {
@@ -86,7 +96,7 @@ func (f *PostFacade) UploadImages(files []domain.UploadedFile) ([]string, error)
 	if ctx == nil {
 		ctx = context.TODO()
 	}
-	return f.internal.UploadImages(ctx, files)
+	return f.svc().UploadImages(ctx, files)
 }
 
 // SavePostFromFrontend handles post saving from the frontend
@@ -96,20 +106,23 @@ func (f *PostFacade) SavePostFromFrontend(form PostForm) (*PostDashboardDTO, err
 		ctx = context.TODO()
 	}
 
+	// 一次调用内只取一次 svc 快照，避免"保存到旧站、返回新站文章/标签列表"被切站劈成两半。
+	svc := f.svc()
+
 	post, err := f.mapFormToPost(form)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := f.internal.SavePost(ctx, post); err != nil {
+	if err := svc.SavePost(ctx, post); err != nil {
 		return nil, err
 	}
 
-	posts, err := f.internal.LoadPosts(ctx)
+	posts, err := svc.LoadPosts(ctx)
 	if err != nil {
 		return nil, err
 	}
-	tags, err := f.internal.LoadTags(ctx)
+	tags, err := svc.LoadTags(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -127,16 +140,30 @@ func (f *PostFacade) DeletePostFromFrontend(fileName string) ([]domain.Post, err
 		ctx = context.TODO()
 	}
 
-	if err := f.internal.DeletePost(ctx, fileName); err != nil {
+	svc := f.svc()
+	if err := svc.DeletePost(ctx, fileName); err != nil {
 		return nil, err
 	}
-	return f.internal.LoadPosts(ctx)
+	return svc.LoadPosts(ctx)
 }
 
 // UploadImagesFromFrontend handles image uploading from the frontend
 func (f *PostFacade) UploadImagesFromFrontend(files []domain.UploadedFile) ([]string, error) {
 	// reuse wrapper with context logic
 	return f.UploadImages(files)
+}
+
+// SaveImageBytesFromFrontend 保存粘贴 / 拖拽的图片字节（前端以 base64 传入），返回相对路径 /post-images/xxx
+func (f *PostFacade) SaveImageBytesFromFrontend(name string, dataBase64 string) (string, error) {
+	ctx := WailsContext
+	if ctx == nil {
+		ctx = context.TODO()
+	}
+	data, err := base64.StdEncoding.DecodeString(dataBase64)
+	if err != nil {
+		return "", fmt.Errorf("图片数据解码失败: %w", err)
+	}
+	return f.svc().SaveImageBytes(ctx, name, data)
 }
 
 // Helper to map Form to Domain Entity
@@ -156,6 +183,7 @@ func (f *PostFacade) mapFormToPost(form PostForm) (*domain.Post, error) {
 	return &domain.Post{
 		ID:               form.ID,
 		Title:            form.Title,
+		Description:      strings.TrimSpace(form.Description),
 		CreatedAt:        parsedDate,
 		Tags:             form.Tags,
 		TagIDs:           form.TagIDs,

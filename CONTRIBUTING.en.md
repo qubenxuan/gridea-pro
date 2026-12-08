@@ -36,8 +36,8 @@ There are many ways to contribute beyond writing code:
 
 ### Prerequisites
 
-- [Go](https://go.dev/dl/) 1.22+
-- [Node.js](https://nodejs.org/) 18+
+- [Go](https://go.dev/dl/) 1.26+
+- [Node.js](https://nodejs.org/) 22.22+ (24 LTS recommended)
 - [Wails CLI](https://wails.io/docs/gettingstarted/installation) v2
 - [Git](https://git-scm.com/)
 
@@ -49,7 +49,7 @@ git clone https://github.com/<your-username>/gridea-pro.git
 cd gridea-pro
 
 # 2. Install frontend dependencies
-cd frontend && npm install && cd ..
+cd frontend && npm install --force && cd ..
 
 # 3. Run in development mode
 wails dev
@@ -207,6 +207,21 @@ For early-stage ideas, start a thread in [Discussions](https://github.com/Gridea
 - 💬 [GitHub Discussions](https://github.com/Gridea-Pro/gridea-pro/discussions) — Questions, ideas, and conversation
 - 🐛 [Issue Tracker](https://github.com/Gridea-Pro/gridea-pro/issues) — Bug reports and feature requests
 - 🌐 [Official Website](https://gridea.pro) — Downloads, docs, and themes
+
+---
+
+## Pre-submission Checklist (enforced by CI)
+
+Automated checks run on every PR — **the PR cannot be merged unless all of them pass**. Please verify locally before submitting:
+
+- Go code formatted with `gofmt -w` (CI rejects unformatted code)
+- `go vet ./...` and `go test ./backend/...` pass
+- Frontend `npm run lint` reports no errors
+- Any added/changed UI strings are translated into **all 12 locales** (`frontend/src/locales/`);
+  run `python3 scripts/check_i18n.py frontend/src/locales` to verify; no Chinese left in en.json
+- Changes tested locally via `wails dev`
+
+Once all checks are green, the PR awaits maintainer review and approval before merging.
 
 ---
 

@@ -8,8 +8,8 @@
             <button v-for="group in groups" :key="group" :class="[
               'w-full h-12 text-left px-3 py-2 text-sm rounded-md transition-colors',
               activeGroup === group
-                ? 'text-[var(--primary-strong)] bg-[var(--primary-soft)] font-medium cursor-pointer'
-                : 'text-muted-foreground hover:bg-[var(--primary-soft)] hover:text-[var(--primary-strong)] cursor-pointer'
+                ? 'text-primary bg-primary/10 font-medium cursor-pointer'
+                : 'text-muted-foreground hover:bg-primary/10 hover:text-foreground cursor-pointer'
             ]" @click="activeGroup = group">
               {{ group }}
             </button>
@@ -81,7 +81,7 @@
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem v-for="(option, index2) in item.options" :key="String(option.value)"
+                      <SelectItem v-for="option in item.options" :key="String(option.value)"
                         :value="String(option.value)">
                         {{ option.label }}
                       </SelectItem>
@@ -98,7 +98,7 @@
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem v-for="(option, index2) in item.options" :key="String(option.value)"
+                        <SelectItem v-for="option in item.options" :key="String(option.value)"
                           :value="String(option.value)">
                           {{ option.label }}
                         </SelectItem>
@@ -117,18 +117,18 @@
                   <Input v-model="form[item.name]" :placeholder="t('settings.theme.imageUrlPlaceholder')" class="max-w-sm" />
                   <div class="flex items-start gap-4">
                     <div
-                      class="w-24 h-24 border border-dashed border-input rounded-lg flex items-center justify-center cursor-pointer hover:border-[var(--primary-border)] transition-colors relative overflow-hidden bg-background shrink-0"
+                      class="w-24 h-24 border border-dashed border-input rounded-lg flex items-center justify-center cursor-pointer hover:border-primary transition-colors relative overflow-hidden bg-background shrink-0"
                       @mouseenter="($event.currentTarget as HTMLElement).querySelector('.delete-btn')?.classList.remove('hidden')"
                       @mouseleave="($event.currentTarget as HTMLElement).querySelector('.delete-btn')?.classList.add('hidden')"
                       @click="handleImageUpload(item.name)">
                       <img v-if="form[item.name]" :src="getImageUrl(form[item.name])"
                         class="w-full h-full object-cover" />
                       <div v-else class="flex flex-col items-center text-muted-foreground">
-                        <i class="ri-upload-2-line text-2xl mb-1"></i>
+                        <Upload class="w-6 h-6 mb-1" />
                       </div>
                       <!-- 悬浮删除/重置按钮 -->
                       <div v-if="form[item.name]"
-                        class="delete-btn hidden absolute top-1 right-1 bg-destructive hover:bg-[var(--destructive-strong)] text-destructive-foreground rounded-full w-5 h-5 flex items-center justify-center z-10 shadow-sm border border-[var(--destructive-border)] transition-colors cursor-pointer"
+                        class="delete-btn hidden absolute top-1 right-1 bg-destructive hover:bg-destructive/90 text-white rounded-full w-5 h-5 flex items-center justify-center z-10 shadow-sm border border-white transition-colors cursor-pointer"
                         :title="t('settings.theme.removeImage')" @click.stop="resetFormItem(item.name)">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
                           class="w-3.5 h-3.5">
@@ -140,10 +140,12 @@
                   </div>
                 </div>
 
-                <!-- Markdown -->
-                <div v-if="item.type === 'markdown'" class="border border-input rounded-lg overflow-hidden shadow-sm">
-                  <monaco-markdown-editor ref="monacoMarkdownEditor"
-                    v-model:value="form[item.name]"></monaco-markdown-editor>
+                <!-- Markdown：复用编辑器的 CodeMirror 源码栏（此前是 Monaco，
+                     为一个零主题使用的字段类型扛了 154 MB 依赖，已移除）。
+                     SourceEditor 高度为 100%，需由外层给定高度。 -->
+                <div v-if="item.type === 'markdown'"
+                  class="border border-input rounded-lg overflow-hidden shadow-sm h-80">
+                  <SourceEditor v-model:value="form[item.name]" />
                 </div>
 
                 <!-- Array -->
@@ -152,14 +154,14 @@
                     class="p-4 border border-input rounded-lg bg-card relative group">
                     <div class="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button size="icon" variant="ghost"
-                        class="h-6 w-6 text-[var(--primary-strong)] hover:text-[var(--primary-strong)] hover:bg-[var(--primary-soft)]"
+                        class="h-6 w-6 text-info hover:text-info hover:bg-info/10"
                         @click="addConfigItem(item.name, Number(configItemIndex), item.arrayItems)">
-                        <i class="ri-add-line"></i>
+                        <Plus class="w-4 h-4" />
                       </Button>
                       <Button size="icon" variant="ghost"
-                        class="h-6 w-6 text-[var(--destructive-strong)] hover:text-[var(--destructive-strong)] hover:bg-[var(--destructive-soft)]"
+                        class="h-6 w-6 text-destructive hover:text-destructive hover:bg-destructive/10"
                         @click="deleteConfigItem(form[item.name], Number(configItemIndex))">
-                        <i class="ri-subtract-line"></i>
+                        <Minus class="w-4 h-4" />
                       </Button>
                     </div>
 
@@ -200,17 +202,17 @@
                         <Input v-model="configItem[field.name]" :placeholder="t('settings.theme.imageUrlPlaceholder')" class="max-w-sm" />
                         <div class="flex items-center gap-2">
                           <div
-                            class="relative w-full h-32 border-2 border-dashed border-input rounded-lg overflow-hidden flex items-center justify-center cursor-pointer hover:border-[var(--primary-border)] transition-colors"
+                            class="relative w-full h-32 border-2 border-dashed border-border rounded-lg overflow-hidden flex items-center justify-center cursor-pointer hover:border-muted-foreground/40 transition-colors"
                             @mouseenter="($event.currentTarget as HTMLElement).querySelector('.delete-btn')?.classList.remove('hidden')"
                             @mouseleave="($event.currentTarget as HTMLElement).querySelector('.delete-btn')?.classList.add('hidden')"
                             @click="handleImageUpload(item.name, field.name, Number(configItemIndex))">
                             <img v-if="configItem[field.name]" :src="getImageUrl(configItem[field.name])"
                               class="w-full h-full object-cover" />
-                            <i v-else class="ri-add-line text-muted-foreground"></i>
+                            <Plus v-else class="w-4 h-4 text-muted-foreground" />
 
                             <!-- 悬浮删除/重置按钮 -->
                             <div v-if="configItem[field.name]"
-                              class="delete-btn hidden absolute top-2 right-2 bg-destructive hover:bg-[var(--destructive-strong)] text-destructive-foreground rounded-full w-5 h-5 flex items-center justify-center z-10 shadow-sm border border-[var(--destructive-border)] transition-colors cursor-pointer"
+                              class="delete-btn hidden absolute top-2 right-2 bg-destructive hover:bg-destructive/90 text-white rounded-full w-5 h-5 flex items-center justify-center z-10 shadow-sm border border-white transition-colors cursor-pointer"
                               :title="t('settings.theme.removeImage')" @click.stop="resetFormItem(item.name, field.name, Number(configItemIndex))">
                               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
                                 class="w-3.5 h-3.5">
@@ -226,7 +228,7 @@
                   </div>
                   <Button v-if="!form[item.name] || form[item.name].length === 0" variant="outline"
                     class="w-full border-dashed" @click="addConfigItem(item.name, -1, item.arrayItems)">
-                    <i class="ri-add-line mr-2"></i> {{ t('settings.theme.addItem') }}
+                    <Plus class="w-4 h-4 mr-2" /> {{ t('settings.theme.addItem') }}
                   </Button>
                 </div>
 
@@ -239,10 +241,10 @@
       <footer-box>
         <div class="flex justify-between w-full">
           <Button variant="ghost" size="icon" class="h-8 w-8" :title="t('settings.theme.resetToDefaults')" @click="resetThemeCustomConfig">
-            <i class="ri-arrow-go-back-line text-lg"></i>
+            <RotateCcw class="w-4 h-4" />
           </Button>
           <Button variant="default"
-            class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-primary-foreground hover:bg-[var(--primary-solid-hover)] cursor-pointer"
+            class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
             @click="saveThemeCustomConfig">
             {{ t('common.save') }}
           </Button>
@@ -259,13 +261,14 @@
 
 <script lang="ts" setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { Plus, Minus, Upload, RotateCcw } from '@lucide/vue'
 import type { IThemeConfigItem } from '@/interfaces/theme'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useSiteStore } from '@/stores/site'
 import { toast } from '@/helpers/toast'
 import urlJoin from 'url-join'
-import MonacoMarkdownEditor from '@/components/MonacoMarkdownEditor/index.vue'
+import SourceEditor from '@/components/editor/SourceEditor.vue'
 import FooterBox from '@/components/FooterBox/index.vue'
 import ColorCard from '@/components/ColorCard/index.vue'
 import ArticleSelectCard from '@/views/articles/list/components/ArticleSelectCard.vue'
@@ -298,10 +301,11 @@ const currentThemeConfig = computed<IThemeConfigItem[]>(() => {
 
 const groups = computed(() => {
   if (!currentThemeConfig.value.length) return []
-  let list = currentThemeConfig.value.map((item) => item.group)
-  list = list.filter((g) => g) // filter undefined or null
-  list = [...new Set(list)]
-  return list
+  // 用类型守卫过滤，narrow 成 string[]，避免 group 为 string|undefined 触发 activeGroup 赋值的 TS2322。
+  const list = currentThemeConfig.value
+    .map((item) => item.group)
+    .filter((g): g is string => !!g)
+  return [...new Set(list)]
 })
 
 const activeGroup = ref('')
@@ -429,8 +433,18 @@ const handleImageUpload = async (formItemName: string, arrayFieldItemName?: stri
 
 const resetFormItem = (formItemName: string, arrayFieldItemName?: string, configItemIndex?: number) => {
   const originalItem = currentThemeConfig.value.find((item) => item.name === formItemName)
+  // 主题更新后可能重命名/删除了某配置项，而 form 里还留着旧字段名。此时 originalItem/foundItem
+  // 为 undefined，直接访问 .value 会抛 TypeError 崩溃整个主题自定义面板，必须守卫。
+  if (!originalItem) {
+    console.warn('[CustomSetting] resetFormItem: 配置项已不存在于当前主题:', formItemName)
+    return
+  }
   if (arrayFieldItemName && typeof configItemIndex === 'number') {
-    const foundItem = originalItem?.arrayItems?.find((item) => item.name === arrayFieldItemName)
+    const foundItem = originalItem.arrayItems?.find((item) => item.name === arrayFieldItemName)
+    if (!foundItem) {
+      console.warn('[CustomSetting] resetFormItem: 数组字段已不存在于当前主题:', arrayFieldItemName)
+      return
+    }
     form[formItemName][configItemIndex][arrayFieldItemName] = foundItem.value
   } else {
     form[formItemName] = originalItem.value

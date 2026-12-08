@@ -40,11 +40,17 @@ type TemplateData struct {
 	// 所有标签
 	Tags []TagView `json:"tags"`
 
+	// 所有分类
+	Categories []CategoryView `json:"categories"`
+
 	// 闪念列表（闪念页使用）
 	Memos []MemoView `json:"memos"`
 
 	// 归档数据（按年份分组，归档页使用）
 	Archives []ArchiveYearView `json:"archives"`
+
+	// 主题自带的独立页面（templates/pages/<slug> → /<slug>/），按名称排序
+	ThemePages []string `json:"themePages"`
 }
 
 // ThemeConfigView 主题配置视图
@@ -66,6 +72,8 @@ type ThemeConfigView struct {
 	PostPath         string `json:"postPath"`
 	TagPath          string `json:"tagPath"`
 	TagsPath         string `json:"tagsPath"`
+	CategoryPath     string `json:"categoryPath"`
+	CategoriesPath   string `json:"categoriesPath"`
 	LinkPath         string `json:"linkPath"`
 	MemosPath        string `json:"memosPath"`
 	ShowFeatureImage bool   `json:"showFeatureImage"`
@@ -98,6 +106,8 @@ type SimplePostView struct {
 	Link     string `json:"link"`
 	FileName string `json:"fileName"`
 	Feature  string `json:"feature"`
+	// DateFormat 仅推荐阅读填充（上一篇/下一篇为空）
+	DateFormat string `json:"dateFormat,omitempty"`
 }
 
 // PostView 文章视图
@@ -125,6 +135,8 @@ type PostView struct {
 	Toc             template.HTML   `json:"toc"` // 目录 HTML，不会被转义
 	NextPost        *SimplePostView `json:"nextPost"`
 	PrevPost        *SimplePostView `json:"prevPost"`
+	// RelatedPosts 推荐阅读：按内容相似度算出的相关文章（最多 4 篇，可能为空），见 engine/related_posts.go
+	RelatedPosts []SimplePostView `json:"relatedPosts"`
 }
 
 // PostStats 文章统计
@@ -145,10 +157,10 @@ type TagView struct {
 
 // MemoView 闪念视图
 type MemoView struct {
-	ID         string        `json:"id"`
-	Content    template.HTML `json:"content"` // HTML 内容
-	Tags       []string      `json:"tags"`
-	CreatedAt  string        `json:"createdAt"`
+	ID        string        `json:"id"`
+	Content   template.HTML `json:"content"` // HTML 内容
+	Tags      []string      `json:"tags"`
+	CreatedAt string        `json:"createdAt"`
 	// CreatedAtISO 固定 YYYY-MM-DD 格式，供热力图/归档等需要稳定日期 key 的场景使用
 	// 不随用户配置的 DateFormat 变化
 	CreatedAtISO string `json:"createdAtISO"`
@@ -157,10 +169,12 @@ type MemoView struct {
 
 // CategoryView 分类视图
 type CategoryView struct {
-	Name  string `json:"name"`
-	Slug  string `json:"slug"`
-	Link  string `json:"link"`
-	Count int    `json:"count"`
+	Name        string `json:"name"`
+	Slug        string `json:"slug"`
+	Link        string `json:"link"`
+	Count       int    `json:"count"`
+	Cover       string `json:"cover"`
+	Description string `json:"description"`
 }
 
 // MenuView 菜单视图

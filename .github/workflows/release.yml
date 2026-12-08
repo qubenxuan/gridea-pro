@@ -80,8 +80,6 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       GH_OAUTH_CLIENT_ID: ${{ secrets.GH_OAUTH_CLIENT_ID }}
       GH_OAUTH_CLIENT_SECRET: ${{ secrets.GH_OAUTH_CLIENT_SECRET }}
-      GITEE_CLIENT_ID: ${{ secrets.GITEE_CLIENT_ID }}
-      GITEE_CLIENT_SECRET: ${{ secrets.GITEE_CLIENT_SECRET }}
       NETLIFY_CLIENT_ID: ${{ secrets.NETLIFY_CLIENT_ID }}
       NETLIFY_CLIENT_SECRET: ${{ secrets.NETLIFY_CLIENT_SECRET }}
       VERCEL_CLIENT_ID: ${{ secrets.VERCEL_CLIENT_ID }}
@@ -97,7 +95,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Install Wails CLI
         run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
@@ -123,8 +121,6 @@ jobs:
           LDFLAGS="-X main.Version=${VERSION#v}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.githubClientID=${GH_OAUTH_CLIENT_ID}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.githubClientSecret=${GH_OAUTH_CLIENT_SECRET}"
-          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.giteeClientID=${GITEE_CLIENT_ID}"
-          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.giteeClientSecret=${GITEE_CLIENT_SECRET}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.netlifyClientID=${NETLIFY_CLIENT_ID}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.netlifyClientSecret=${NETLIFY_CLIENT_SECRET}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.vercelClientID=${VERCEL_CLIENT_ID}"
@@ -222,8 +218,6 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       GH_OAUTH_CLIENT_ID: ${{ secrets.GH_OAUTH_CLIENT_ID }}
       GH_OAUTH_CLIENT_SECRET: ${{ secrets.GH_OAUTH_CLIENT_SECRET }}
-      GITEE_CLIENT_ID: ${{ secrets.GITEE_CLIENT_ID }}
-      GITEE_CLIENT_SECRET: ${{ secrets.GITEE_CLIENT_SECRET }}
       NETLIFY_CLIENT_ID: ${{ secrets.NETLIFY_CLIENT_ID }}
       NETLIFY_CLIENT_SECRET: ${{ secrets.NETLIFY_CLIENT_SECRET }}
       VERCEL_CLIENT_ID: ${{ secrets.VERCEL_CLIENT_ID }}
@@ -239,7 +233,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Install Wails CLI
         run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
@@ -260,9 +254,29 @@ jobs:
         shell: pwsh
         run: |
           choco install innosetup -y
-          $langDir = "C:\Program Files (x86)\Inno Setup 6\Languages"
-          $langUrl = "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/ChineseSimplified.isl"
-          Invoke-WebRequest -Uri $langUrl -OutFile "$langDir\ChineseSimplified.isl"
+          # 简体中文语言文件必须与已安装的 Inno Setup 版本匹配：语言文件格式随大版本变化，
+          # 且它在上游仓库里的位置也变过（2026-06 从 Unofficial/ 升格为官方目录），
+          # 所以按 ISCC.exe 的实际版本定位到对应 tag，再依次尝试官方 / 非官方两个路径。
+          $iscc = Get-Item "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          $langDir = Join-Path $iscc.DirectoryName "Languages"
+          $target = Join-Path $langDir "ChineseSimplified.isl"
+          if (Test-Path $target) { Write-Host "ChineseSimplified.isl 已随 Inno Setup 自带"; exit 0 }
+          # ISCC.exe 的版本资源为空（实测得 0.0.0.0），以 choco 记录的已安装版本为准
+          $ver = ((choco list innosetup --exact --limit-output) -split '\|')[1].Split('.')
+          if ($ver.Count -lt 3) { throw "无法从 choco 读取 Inno Setup 版本：$($ver -join '.')" }
+          $tag = "is-$($ver[0])_$($ver[1])_$($ver[2])"
+          Write-Host "Inno Setup $($ver -join '.') → 语言文件取自 tag $tag"
+          foreach ($path in "Files/Languages/ChineseSimplified.isl", "Files/Languages/Unofficial/ChineseSimplified.isl") {
+            $url = "https://raw.githubusercontent.com/jrsoftware/issrc/$tag/$path"
+            try {
+              Invoke-WebRequest -Uri $url -OutFile $target
+              Write-Host "已下载 $url"
+              exit 0
+            } catch {
+              Write-Host "未命中 $url"
+            }
+          }
+          throw "找不到与 Inno Setup $($iscc.VersionInfo.ProductVersion) 匹配的 ChineseSimplified.isl"
 
       - name: Build Windows ${{ matrix.arch }}
         shell: bash
@@ -270,8 +284,6 @@ jobs:
           LDFLAGS="-X main.Version=${VERSION#v}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.githubClientID=${GH_OAUTH_CLIENT_ID}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.githubClientSecret=${GH_OAUTH_CLIENT_SECRET}"
-          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.giteeClientID=${GITEE_CLIENT_ID}"
-          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.giteeClientSecret=${GITEE_CLIENT_SECRET}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.netlifyClientID=${NETLIFY_CLIENT_ID}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.netlifyClientSecret=${NETLIFY_CLIENT_SECRET}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.vercelClientID=${VERCEL_CLIENT_ID}"
@@ -385,8 +397,6 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       GH_OAUTH_CLIENT_ID: ${{ secrets.GH_OAUTH_CLIENT_ID }}
       GH_OAUTH_CLIENT_SECRET: ${{ secrets.GH_OAUTH_CLIENT_SECRET }}
-      GITEE_CLIENT_ID: ${{ secrets.GITEE_CLIENT_ID }}
-      GITEE_CLIENT_SECRET: ${{ secrets.GITEE_CLIENT_SECRET }}
       NETLIFY_CLIENT_ID: ${{ secrets.NETLIFY_CLIENT_ID }}
       NETLIFY_CLIENT_SECRET: ${{ secrets.NETLIFY_CLIENT_SECRET }}
       VERCEL_CLIENT_ID: ${{ secrets.VERCEL_CLIENT_ID }}
@@ -402,7 +412,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Install Linux dependencies
         run: |
@@ -439,8 +449,6 @@ jobs:
           LDFLAGS="-X main.Version=${VERSION#v}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.githubClientID=${GH_OAUTH_CLIENT_ID}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.githubClientSecret=${GH_OAUTH_CLIENT_SECRET}"
-          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.giteeClientID=${GITEE_CLIENT_ID}"
-          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.giteeClientSecret=${GITEE_CLIENT_SECRET}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.netlifyClientID=${NETLIFY_CLIENT_ID}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.netlifyClientSecret=${NETLIFY_CLIENT_SECRET}"
           LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.vercelClientID=${VERCEL_CLIENT_ID}"

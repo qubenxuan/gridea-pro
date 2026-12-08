@@ -36,8 +36,8 @@
 
 ### 前置要求
 
-- [Go](https://go.dev/dl/) 1.22+
-- [Node.js](https://nodejs.org/) 18+
+- [Go](https://go.dev/dl/) 1.26+
+- [Node.js](https://nodejs.org/) 22.22+（推荐 24 LTS）
 - [Wails CLI](https://wails.io/docs/gettingstarted/installation) v2
 - [Git](https://git-scm.com/)
 
@@ -49,7 +49,7 @@ git clone https://github.com/<你的用户名>/gridea-pro.git
 cd gridea-pro
 
 # 2. 安装前端依赖
-cd frontend && npm install && cd ..
+cd frontend && npm install --force && cd ..
 
 # 3. 以开发模式运行
 wails dev
@@ -207,6 +207,21 @@ my-theme/
 - 💬 [GitHub Discussions](https://github.com/Gridea-Pro/gridea-pro/discussions) — 提问、交流、分享想法
 - 🐛 [Issue Tracker](https://github.com/Gridea-Pro/gridea-pro/issues) — Bug 报告和功能建议
 - 🌐 [官方网站](https://gridea.pro) — 下载、文档和主题
+
+---
+
+## 提交前自查（CI 会强制检查）
+
+PR 提交后会自动运行检查，**任一不通过都无法合并**，请提交前在本地自查：
+
+- `gofmt -w` 已格式化（CI 拒绝未格式化的 Go 代码）
+- `go vet ./...`、`go test ./backend/...` 通过
+- 前端 `npm run lint` 无 error
+- 新增/修改的 UI 文案已补全 **全部 12 个语言**（`frontend/src/locales/`），
+  可运行 `python3 scripts/check_i18n.py frontend/src/locales` 自检；en.json 不要遗留中文
+- 本地 `wails dev` 跑通并自测过改动
+
+检查全部通过后，PR 进入维护者 review，批准后方可合并。
 
 ---
 

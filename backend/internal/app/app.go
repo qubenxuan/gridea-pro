@@ -1,15 +1,20 @@
 package app
 
 import (
+	"archive/zip"
 	"context"
 	"fmt"
 	"gridea-pro/backend/internal/config"
 	"gridea-pro/backend/internal/facade"
+	"gridea-pro/backend/internal/localfileauth"
 	"gridea-pro/backend/internal/service"
+	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -36,13 +41,43 @@ type App struct {
 	previewService  *facade.PreviewFacade
 	services        *facade.AppServices
 	resourceWatcher *service.ResourceWatcher
+	startupDone     chan struct{}
+	startupOnce     sync.Once
 }
 
 func NewApp(appDir string, services *facade.AppServices, version string) *App {
 	return &App{
-		appDir:   appDir,
-		services: services,
-		version:  version,
+		appDir:      appDir,
+		services:    services,
+		version:     version,
+		startupDone: make(chan struct{}),
+	}
+}
+
+func (a *App) getCtx() context.Context {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.ctx
+}
+
+func (a *App) markStartupDone() {
+	a.startupOnce.Do(func() {
+		if a.startupDone != nil {
+			close(a.startupDone)
+		}
+	})
+}
+
+func (a *App) waitStartupDone() {
+	if a.startupDone == nil {
+		return
+	}
+	timer := time.NewTimer(30 * time.Second)
+	defer timer.Stop()
+	select {
+	case <-a.startupDone:
+	case <-timer.C:
+		log.Printf("[app] LoadSite timed out waiting for Startup completion")
 	}
 }
 
@@ -52,7 +87,10 @@ func (a *App) GetVersion() string {
 }
 
 func (a *App) Startup(ctx context.Context) {
+	defer a.markStartupDone()
+	a.mu.Lock()
 	a.ctx = ctx
+	a.mu.Unlock()
 
 	// 0. Ensure site is initialized (scaffold)
 	// InitSite uses appDir, which is set in NewApp and not changed until handleSourceFolderChange.
@@ -60,6 +98,9 @@ func (a *App) Startup(ctx context.Context) {
 	if err := a.services.Services.Scaffold.InitSite(a.appDir); err != nil {
 		a.ShowToast("初始化站点失败: "+err.Error(), "error")
 		runtime.LogError(ctx, "Failed to init site: "+err.Error())
+	} else {
+		// 清除可能早于 InitSite 产生的空缓存，确保后续数据迁移和首次 LoadSite 读到最新磁盘文件
+		a.services.InvalidateAllCaches()
 	}
 
 	// 初始化预览服务
@@ -182,16 +223,19 @@ func (a *App) switchToPath(newPath string) error {
 		}()
 	}
 
-	// 更新 ResourceWatcher
+	// 更新 ResourceWatcher：读-关-建-写整体纳入 a.mu，避免并发切站时
+	// 两个 goroutine 同时关闭同一个旧 watcher、或后建的实例覆盖丢失导致 goroutine/fd 泄漏。
+	a.mu.Lock()
 	if a.resourceWatcher != nil {
 		a.resourceWatcher.Close()
 	}
-	var watchErr error
-	a.resourceWatcher, watchErr = service.NewResourceWatcher(newPath)
+	newWatcher, watchErr := service.NewResourceWatcher(newPath)
+	a.resourceWatcher = newWatcher
+	a.mu.Unlock()
 	if watchErr != nil {
 		runtime.LogError(a.ctx, "Failed to create resource watcher: "+watchErr.Error())
-	} else if a.resourceWatcher != nil {
-		a.resourceWatcher.Start(a.ctx)
+	} else if newWatcher != nil {
+		newWatcher.Start(a.ctx)
 	}
 
 	// 重新加载站点数据并通知前端
@@ -343,6 +387,10 @@ func (a *App) OpenImageDialog() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// 用户主动选中的图片：授权 /local-file 在 TTL 内预览它（可能位于站点目录之外的桌面/下载）。
+	if res != "" {
+		localfileauth.Authorize(res)
+	}
 	return res, nil
 }
 
@@ -359,6 +407,9 @@ func (a *App) OpenKeyFileDialog() (string, error) {
 }
 
 func (a *App) LoadSite() map[string]interface{} {
+	// 确保 Startup（脚手架初始化与数据迁移）完成后再响应前端首次拉取
+	a.waitStartupDone()
+
 	// 确保预览服务已启动
 	if a.previewService != nil && !a.previewService.IsRunning() {
 		_, _ = a.previewService.StartPreviewServer()
@@ -405,8 +456,10 @@ func (a *App) LoadSite() map[string]interface{} {
 	if len(failedAreas) > 0 {
 		summary := fmt.Sprintf("数据加载失败（%d 项）: %s，请重启或检查 config/ 权限。",
 			len(failedAreas), strings.Join(failedAreas, "、"))
-		runtime.LogError(a.ctx, summary+" 详情: "+strings.Join(detailErrs, "; "))
-		a.ShowToast(summary, "error")
+		if ctx := a.getCtx(); ctx != nil {
+			runtime.LogError(ctx, summary+" 详情: "+strings.Join(detailErrs, "; "))
+			a.ShowToast(summary, "error")
+		}
 	}
 
 	// Find current theme's custom config schema
@@ -461,7 +514,11 @@ func (a *App) ShowPreferences() {
 // message: 显示的消息内容
 // toastType: 类型 success, error, info, warning
 func (a *App) ShowToast(message string, toastType string) {
-	runtime.EventsEmit(a.ctx, EventAppToast, map[string]interface{}{
+	ctx := a.getCtx()
+	if ctx == nil {
+		return
+	}
+	runtime.EventsEmit(ctx, EventAppToast, map[string]interface{}{
 		"message":  message,
 		"type":     toastType,
 		"duration": 3000, // 默认 3 秒
@@ -475,6 +532,141 @@ func (a *App) handleSiteReload(_ ...interface{}) {
 	data := a.LoadSite()
 	// 发送给前端更新 Store
 	runtime.EventsEmit(a.ctx, EventAppSiteLoaded, data)
+}
+
+// ExportAsZip 渲染站点并将 output 目录打包为 zip，弹出另存为对话框供用户选择保存位置。
+// 返回保存路径（用户取消时返回空字符串）。
+func (a *App) ExportAsZip() (string, error) {
+	if err := a.services.Renderer.RenderAll(); err != nil {
+		return "", fmt.Errorf("渲染失败: %w", err)
+	}
+
+	outputDir := filepath.Join(a.appDir, "output")
+	zipPath := filepath.Join(os.TempDir(), "gridea-export.zip")
+
+	if err := zipDirectory(outputDir, zipPath); err != nil {
+		return "", fmt.Errorf("打包失败: %w", err)
+	}
+
+	opts := runtime.SaveDialogOptions{
+		Title:           "导出站点",
+		DefaultFilename: a.exportZipFilename(),
+		Filters: []runtime.FileFilter{
+			{DisplayName: "ZIP 文件 (*.zip)", Pattern: "*.zip"},
+		},
+	}
+	savePath, err := runtime.SaveFileDialog(a.ctx, opts)
+	if err != nil {
+		os.Remove(zipPath)
+		return "", err
+	}
+	if savePath == "" {
+		os.Remove(zipPath)
+		return "", nil
+	}
+
+	if err := copyFile(zipPath, savePath); err != nil {
+		os.Remove(zipPath)
+		return "", fmt.Errorf("保存失败: %w", err)
+	}
+	os.Remove(zipPath)
+	return savePath, nil
+}
+
+// exportZipFilename 生成导出 zip 的默认文件名：<站点名>-<YYYY-MM-DD>.zip。
+// 站点名取自当前主题配置，为空或清理后为空时回退到 gridea-site。
+func (a *App) exportZipFilename() string {
+	siteName := ""
+	if config, err := a.services.Services.Theme.LoadThemeConfig(a.ctx); err == nil {
+		siteName = sanitizeFilename(config.SiteName)
+	}
+	if siteName == "" {
+		siteName = "gridea-site"
+	}
+	return fmt.Sprintf("%s-%s.zip", siteName, time.Now().Format("2006-01-02"))
+}
+
+// sanitizeFilename 去除路径分隔符、文件系统非法字符与控制字符并限制长度，
+// 供另存为对话框的默认名使用（不含扩展名）。
+func sanitizeFilename(name string) string {
+	replacer := strings.NewReplacer(
+		"/", "-", "\\", "-", ":", "-", "*", "-", "?", "-",
+		"\"", "-", "<", "-", ">", "-", "|", "-",
+	)
+	name = replacer.Replace(name)
+	name = strings.Map(func(r rune) rune {
+		if r < 0x20 {
+			return -1
+		}
+		return r
+	}, name)
+	name = strings.Trim(name, " .")
+	if r := []rune(name); len(r) > 60 {
+		name = strings.Trim(string(r[:60]), " .")
+	}
+	return name
+}
+
+// zipDirectory 将 srcDir 目录下所有文件递归压缩到 dstZip。
+func zipDirectory(srcDir, dstZip string) error {
+	f, err := os.Create(dstZip)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	w := zip.NewWriter(f)
+	defer w.Close()
+
+	err = filepath.Walk(srcDir, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if info.IsDir() {
+			return nil
+		}
+		rel, err := filepath.Rel(srcDir, path)
+		if err != nil {
+			return err
+		}
+		rel = filepath.ToSlash(rel)
+		header, err := zip.FileInfoHeader(info)
+		if err != nil {
+			return err
+		}
+		header.Name = rel
+		header.Method = zip.Deflate
+		wr, err := w.CreateHeader(header)
+		if err != nil {
+			return err
+		}
+		src, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer src.Close()
+		_, err = io.Copy(wr, src)
+		return err
+	})
+	return err
+}
+
+// copyFile 拷贝文件（用于将临时 zip 移动到用户选择的保存路径）。
+func copyFile(src, dst string) error {
+	s, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+
+	d, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+
+	_, err = io.Copy(d, s)
+	return err
 }
 
 func (a *App) handlePreviewSite(_ ...interface{}) {

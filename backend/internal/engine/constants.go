@@ -8,6 +8,7 @@ const (
 	DirImages     = "images"
 	DirMedia      = "media"
 	DirPostImages = "post-images"
+	DirStatic     = "static" // 用户自定义静态文件，原样发布到站点根目录
 	DirStyles     = "styles"
 	DirTemplates  = "templates"
 
@@ -15,16 +16,17 @@ const (
 	FileMainCSS       = "main.css"
 	FileMainLess      = "main.less"
 	FileIndexHTML     = "index.html"
-	FileStyleOverride  = "style-override.js"
-	FileMainBundleCSS  = "main.min.css"
+	FileStyleOverride = "style-override.js"
+	FileMainBundleCSS = "main.min.css"
 
 	// Defaults
-	DefaultTheme        = "simple"
-	DefaultPostPath     = "post"
-	DefaultTagPath      = "tag"
-	DefaultTagsPath     = "tags"
-	DefaultArchivesPath = "archives"
-	DefaultCategoryPath = "category"
-	DefaultMemosPath    = "memos"
-	DefaultLinksPath    = "links"
+	DefaultTheme          = "simple"
+	DefaultPostPath       = "post"
+	DefaultTagPath        = "tag"
+	DefaultTagsPath       = "tags"
+	DefaultArchivesPath   = "archives"
+	DefaultCategoryPath   = "category"
+	DefaultCategoriesPath = "categories"
+	DefaultMemosPath      = "memos"
+	DefaultLinksPath      = "links"
 )

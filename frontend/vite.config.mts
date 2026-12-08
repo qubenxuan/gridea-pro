@@ -5,6 +5,17 @@ import { resolve } from 'path'
 
 export default defineConfig({
   plugins: [
+    {
+      name: 'legacy-webkit-marked-probe',
+      enforce: 'pre',
+      transform(code, id) {
+        if (!/[\\/]node_modules[\\/]marked[\\/]/.test(id)) return
+        // Do not let a constant-folding optimizer turn the runtime probe into true.
+        const patched = code.replace(/new RegExp\((['"])\(\?<=1\)\(\?<!1\)\1\)/g,
+          'new RegExp(globalThis.String("(?<=1)(?<!1)"))')
+        if (patched !== code) return { code: patched, map: null }
+      },
+    },
     tailwindcss(),
     vue({
       script: {
@@ -15,15 +26,14 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src'),
-      'wailsjs': resolve(__dirname, 'src/wailsjs'),
+      '@': resolve(import.meta.dirname, 'src'),
+      'wailsjs': resolve(import.meta.dirname, 'src/wailsjs'),
     },
   },
   css: {
     preprocessorOptions: {
       less: {
         javascriptEnabled: true,
-        additionalData: `@import "${resolve(__dirname, 'src/assets/styles/var.less')}";`,
       },
     },
   },
@@ -33,15 +43,22 @@ export default defineConfig({
     strictPort: true,
   },
   build: {
-    target: 'es2020',
+    target: ['es2020', 'safari15.4'],
+    // Keep runtime feature detection (notably marked's RegExp lookbehind probe).
+    minify: false,
     cssCodeSplit: true,
     sourcemap: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          'vendor': ['vue', 'vue-router', 'pinia'],
-          'markdown': ['markdown-it'],
-          'editor': ['monaco-markdown'],
+        // Rolldown 不支持对象形式的 manualChunks；按模块路径分组，含各自的传递依赖
+        codeSplitting: {
+          groups: [
+            { name: 'vendor', test: /[\\/]node_modules[\\/](vue|@vue|vue-router|pinia)[\\/]/ },
+            {
+              name: 'markdown',
+              test: /[\\/]node_modules[\\/](markdown-it|mdurl|uc\.micro|linkify-it|entities|punycode\.js)[\\/]/,
+            },
+          ],
         },
       },
     },
@@ -51,9 +68,7 @@ export default defineConfig({
     include: [
       'vue',
       'vue-router',
-      'pinia',
-      'monaco-editor',
-      'monaco-markdown'
+      'pinia'
     ],
   }
 })

@@ -75,18 +75,19 @@ func IsDeployEnabled() bool {
 
 func initServices(appDir string) *Services {
 	// Repositories
-	postRepo := repository.NewPostRepository(appDir)
+	postRepo := repository.NewPostRepository(appDir, nil)
 	categoryRepo := repository.NewCategoryRepository(appDir)
 	tagRepo := repository.NewTagRepository(appDir)
 	menuRepo := repository.NewMenuRepository(appDir)
 	linkRepo := repository.NewLinkRepository(appDir)
 	themeRepo := repository.NewThemeRepository(appDir)
 	settingRepo := repository.NewSettingRepository(appDir)
-	mediaRepo := repository.NewMediaRepository(appDir)
+	mediaRepo := repository.NewMediaRepository(appDir, nil)
 	memoRepo := repository.NewMemoRepository(appDir)
 	commentRepo := repository.NewCommentRepository(appDir)
 	seoSettingRepo := repository.NewSeoSettingRepository(appDir)
 	cdnSettingRepo := repository.NewCdnSettingRepository(appDir)
+	pwaSettingRepo := repository.NewPwaSettingRepository(appDir)
 
 	// Services
 	tagService := service.NewTagService(tagRepo, postRepo)
@@ -109,6 +110,8 @@ func initServices(appDir string) *Services {
 	rendererService.SetCategoryRepo(categoryRepo)
 	rendererService.SetSeoSettingRepo(seoSettingRepo)
 	rendererService.SetCdnSettingRepo(cdnSettingRepo)
+	// 与桌面端（facade/app.go）保持一致：缺了它，经 MCP 渲染/部署的站点会丢掉 manifest.json、sw.js、offline.html
+	rendererService.SetPwaSettingRepo(pwaSettingRepo)
 
 	return &Services{
 		Post:     postService,

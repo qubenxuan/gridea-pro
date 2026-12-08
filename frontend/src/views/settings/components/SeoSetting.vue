@@ -7,8 +7,8 @@
           <button v-for="g in groups" :key="g.key" :class="[
             'w-full h-12 text-left px-3 py-2 text-sm rounded-md transition-colors',
             activeGroup === g.key
-              ? 'text-[var(--primary-strong)] bg-[var(--primary-soft)] font-medium cursor-pointer'
-              : 'text-muted-foreground hover:bg-[var(--primary-soft)] hover:text-[var(--primary-strong)] cursor-pointer'
+              ? 'text-primary bg-primary/10 font-medium cursor-pointer'
+              : 'text-muted-foreground hover:bg-primary/10 hover:text-foreground cursor-pointer'
           ]" @click="activeGroup = g.key">
             {{ g.label }}
           </button>
@@ -46,23 +46,38 @@
               <div v-if="field.desc" class="text-xs text-muted-foreground">{{ field.desc }}</div>
             </template>
 
+            <!-- 分类多选（按 slug 存） -->
+            <template v-else-if="field.type === 'category-multi'">
+              <label class="block text-sm font-medium text-foreground">{{ field.label }}</label>
+              <div v-if="siteStore.site.categories.length" class="flex flex-wrap gap-x-5 gap-y-2 max-w-sm">
+                <label v-for="c in siteStore.site.categories" :key="c.id"
+                  class="flex items-center gap-2 text-sm text-foreground cursor-pointer">
+                  <Checkbox :checked="(form[field.name] || []).includes(c.slug)"
+                    @update:checked="(v: boolean) => toggleSlug(field.name, c.slug, v)" />
+                  {{ c.name }}
+                </label>
+              </div>
+              <div v-else class="text-xs text-muted-foreground">{{ t('settings.seo.llmsTxtOptionalEmpty') }}</div>
+              <div v-if="field.desc" class="text-xs text-muted-foreground">{{ field.desc }}</div>
+            </template>
+
             <!-- Picture Upload -->
             <template v-else-if="field.type === 'picture-upload'">
               <label class="block text-sm font-medium text-foreground">{{ field.label }}</label>
               <Input v-model="form[field.name]" :placeholder="field.placeholder" class="max-w-sm" />
               <div class="flex items-start gap-4">
                 <div
-                  class="w-24 h-24 border border-dashed border-input rounded-lg flex items-center justify-center cursor-pointer hover:border-[var(--primary-border)] transition-colors relative overflow-hidden bg-background shrink-0"
+                  class="w-24 h-24 border border-dashed border-input rounded-lg flex items-center justify-center cursor-pointer hover:border-primary transition-colors relative overflow-hidden bg-background shrink-0"
                   @mouseenter="($event.currentTarget as HTMLElement).querySelector('.delete-btn')?.classList.remove('hidden')"
                   @mouseleave="($event.currentTarget as HTMLElement).querySelector('.delete-btn')?.classList.add('hidden')"
                   @click="handleImageUpload(field.name)">
                   <img v-if="form[field.name]" :src="getImageUrl(form[field.name])"
                     class="w-full h-full object-cover" />
                   <div v-else class="flex flex-col items-center text-muted-foreground">
-                    <i class="ri-upload-2-line text-2xl mb-1"></i>
+                    <Upload class="w-6 h-6 mb-1" />
                   </div>
                   <div v-if="form[field.name]"
-                    class="delete-btn hidden absolute top-1 right-1 bg-destructive hover:bg-[var(--destructive-strong)] text-destructive-foreground rounded-full w-5 h-5 flex items-center justify-center z-10 shadow-sm border border-[var(--destructive-border)] transition-colors cursor-pointer"
+                    class="delete-btn hidden absolute top-1 right-1 bg-destructive hover:bg-destructive/90 text-white rounded-full w-5 h-5 flex items-center justify-center z-10 shadow-sm border border-white transition-colors cursor-pointer"
                     :title="t('settings.theme.removeImage')" @click.stop="form[field.name] = ''">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5">
                       <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
@@ -79,7 +94,8 @@
           <div class="flex justify-end items-center w-full">
             <Button
               variant="default"
-              class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-primary-foreground hover:bg-[var(--primary-solid-hover)] cursor-pointer"
+              :disabled="loadFailed"
+              class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
               @click="submit">
               {{ t('common.save') }}
             </Button>
@@ -92,6 +108,7 @@
 
 <script lang="ts" setup>
 import { reactive, ref, computed, onMounted } from 'vue'
+import { Upload } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from '@/helpers/toast'
 import FooterBox from '@/components/FooterBox/index.vue'
@@ -99,6 +116,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { Checkbox } from '@/components/ui/checkbox'
 import { GetSeoSetting, SaveSeoSettingFromFrontend } from '@/wailsjs/go/facade/SeoSettingFacade'
 import { UploadThemeCustomConfigImage } from '@/wailsjs/go/facade/ThemeFacade'
 import { domain } from '@/wailsjs/go/models'
@@ -107,7 +125,7 @@ import { useSiteStore } from '@/stores/site'
 const { t } = useI18n()
 const siteStore = useSiteStore()
 
-type FieldType = 'switch' | 'input' | 'textarea' | 'picture-upload'
+type FieldType = 'switch' | 'input' | 'textarea' | 'picture-upload' | 'category-multi'
 interface FieldDef {
   group: string
   name: string
@@ -130,6 +148,12 @@ const groups = computed(() => [
 
 const fields = computed<FieldDef[]>(() => [
   // —— 基础 SEO ——
+  { group: 'basic', name: 'homeTitle', type: 'input',
+    label: t('settings.seo.homeTitle'), placeholder: t('settings.seo.homeTitlePlaceholder'),
+    desc: t('settings.seo.homeTitleDesc') },
+  { group: 'basic', name: 'metaDescription', type: 'textarea', rows: 3,
+    label: t('settings.seo.metaDescription'), placeholder: t('settings.seo.metaDescriptionPlaceholder'),
+    desc: t('settings.seo.metaDescriptionDesc') },
   { group: 'basic', name: 'metaKeywords', type: 'input',
     label: t('settings.seo.metaKeywords'), placeholder: t('settings.seo.metaKeywordsPlaceholder'),
     desc: t('settings.seo.metaKeywordsDesc') },
@@ -190,6 +214,13 @@ const fields = computed<FieldDef[]>(() => [
   { group: 'indexing', name: 'robotsCustom', type: 'textarea', rows: 6,
     label: t('settings.seo.robotsCustom'), placeholder: t('settings.seo.robotsCustomPlaceholder'),
     desc: t('settings.seo.robotsCustomDesc') },
+  { group: 'indexing', name: 'llmsTxtEnabled', type: 'switch',
+    label: t('settings.seo.llmsTxtEnabled'), desc: t('settings.seo.llmsTxtEnabledDesc') },
+  { group: 'indexing', name: 'llmsTxtExtra', type: 'textarea', rows: 8,
+    label: t('settings.seo.llmsTxtExtra'), placeholder: t('settings.seo.llmsTxtExtraPlaceholder'),
+    desc: t('settings.seo.llmsTxtExtraDesc') },
+  { group: 'indexing', name: 'llmsTxtOptionalCategories', type: 'category-multi',
+    label: t('settings.seo.llmsTxtOptional'), desc: t('settings.seo.llmsTxtOptionalDesc') },
 
   // —— 自定义代码 ——
   { group: 'custom', name: 'customHeadCode', type: 'textarea',
@@ -207,6 +238,8 @@ const activeGroup = ref('basic')
 const activeFields = computed(() => fields.value.filter(f => f.group === activeGroup.value))
 
 const form = reactive<Record<string, any>>({
+  homeTitle: '',
+  metaDescription: '',
   metaKeywords: '',
   enableCanonicalURL: false,
   ogDefaultImage: '',
@@ -228,10 +261,17 @@ const form = reactive<Record<string, any>>({
   sitemapEnabled: false,
   robotsEnabled: false,
   robotsCustom: '',
+  llmsTxtEnabled: true,
+  llmsTxtExtra: '',
+  llmsTxtOptionalCategories: [] as string[],
   customHeadCode: '',
   customBodyStartCode: '',
   customBodyEndCode: '',
 })
+
+// 加载失败标志：后端读设置若因文件损坏/IO 失败而报错，表单会是空的。
+// 此时必须禁止保存——否则空表单一提交就把磁盘上损坏但可抢救的配置覆盖成空值。
+const loadFailed = ref(false)
 
 onMounted(async () => {
   try {
@@ -245,10 +285,16 @@ onMounted(async () => {
     }
   } catch (e) {
     console.error('Failed to load SEO settings', e)
+    loadFailed.value = true
+    toast.error(t('settings.loadFailedNoSave'))
   }
 })
 
 const submit = async () => {
+  if (loadFailed.value) {
+    toast.error(t('settings.loadFailedNoSave'))
+    return
+  }
   try {
     const settingDomain = new domain.SeoSetting(form)
     await SaveSeoSettingFromFrontend(settingDomain)
@@ -257,6 +303,12 @@ const submit = async () => {
     console.error(e)
     toast.error(t('settings.seo.saveFailed'))
   }
+}
+
+const toggleSlug = (name: string, slug: string, on: boolean) => {
+  const list: string[] = (form[name] || []).filter((s: string) => s !== slug)
+  if (on) list.push(slug)
+  form[name] = list
 }
 
 // Picture upload helpers（参照 CustomSetting.vue 的实现）

@@ -2,8 +2,6 @@ package comment
 
 import (
 	"context"
-	"crypto/md5"
-	"encoding/hex"
 	"fmt"
 	"gridea-pro/backend/internal/domain"
 	"log/slog"
@@ -149,9 +147,13 @@ func (p *ValineProvider) PostComment(ctx context.Context, comment *domain.Commen
 	// POST /1.1/classes/Comment
 	apiURL := fmt.Sprintf("%s/1.1/classes/Comment", strings.TrimRight(p.config.ServerURLs, "/"))
 
+	content, err := markdownToHTML(comment.Content)
+	if err != nil {
+		return fmt.Errorf("%w: render reply markdown: %v", ErrProviderError, err)
+	}
 	lcComment := map[string]interface{}{
 		"nick":    comment.Nickname,
-		"comment": comment.Content,
+		"comment": content,
 		"mail":    comment.Email,
 		"link":    comment.URL,
 		"url":     comment.ArticleID,
@@ -220,7 +222,7 @@ func (p *ValineProvider) convertComment(c leanCloudComment) domain.Comment {
 		ParentID:   c.Pid,
 		ParentNick: c.Pnick,
 		Email:      c.Mail,
-		Avatar:     p.getGravatar(c.Mail),
+		Avatar:     gravatarURL(c.Mail),
 	}
 }
 
@@ -232,13 +234,4 @@ func parseValineTime(t string) time.Time {
 	}
 	// Try other formats if needed, or return current time/zero time
 	return time.Now()
-}
-
-func (p *ValineProvider) getGravatar(email string) string {
-	if email == "" {
-		return ""
-	}
-	email = strings.TrimSpace(strings.ToLower(email))
-	hash := md5.Sum([]byte(email))
-	return fmt.Sprintf("https://cravatar.cn/avatar/%s?d=mp&v=1.4.14", hex.EncodeToString(hash[:]))
 }

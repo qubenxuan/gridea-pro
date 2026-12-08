@@ -91,17 +91,17 @@
           <div class="max-w-sm">
             <div class="flex items-end gap-3">
               <div
-                class="w-24 h-24 border-1 border-dashed border-input rounded-lg flex items-center justify-center cursor-pointer hover:border-[var(--primary-border)] transition-colors relative overflow-hidden bg-background"
+                class="w-24 h-24 border-1 border-dashed border-input rounded-lg flex items-center justify-center cursor-pointer hover:border-primary transition-colors relative overflow-hidden bg-background"
                 @click="pickIcon">
                 <img v-if="iconPath" :src="iconPath" class="w-full h-full object-cover" />
                 <div v-else class="flex flex-col items-center text-muted-foreground">
-                  <i class="ri-add-line text-2xl mb-1"></i>
+                  <Plus class="w-6 h-6 mb-1" />
                   <span class="text-xs">Upload</span>
                 </div>
               </div>
               <button
                 v-if="form.customIcon"
-                class="text-xs text-muted-foreground hover:text-[var(--destructive-strong)] cursor-pointer transition-colors mb-1"
+                class="text-xs text-muted-foreground hover:text-destructive cursor-pointer transition-colors mb-1"
                 @click="removeIcon">
                 {{ t('settings.pwa.useAvatar') }}
               </button>
@@ -116,7 +116,8 @@
       <div class="flex justify-end items-center w-full">
         <Button
           variant="default"
-          class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-primary-foreground hover:bg-[var(--primary-solid-hover)] cursor-pointer"
+          :disabled="loadFailed"
+          class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
           @click="submit">
           {{ t('common.save') }}
         </Button>
@@ -127,6 +128,7 @@
 
 <script lang="ts" setup>
 import { reactive, onMounted, ref } from 'vue'
+import { Plus } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { useSiteStore } from '@/stores/site'
 import { toast } from '@/helpers/toast'
@@ -143,6 +145,9 @@ const siteStore = useSiteStore()
 
 const iconPath = ref('')
 const toFileUrl = (p: string) => `/local-file?path=${encodeURIComponent(p)}&t=${Date.now()}`
+
+// 加载失败标志：设置读取失败时表单为空，禁止保存以免空值覆盖磁盘配置。
+const loadFailed = ref(false)
 
 const form = reactive({
   enabled: false,
@@ -209,10 +214,16 @@ onMounted(async () => {
     updateIconPath()
   } catch (e) {
     console.error('Failed to load PWA settings', e)
+    loadFailed.value = true
+    toast.error(t('settings.loadFailedNoSave'))
   }
 })
 
 const submit = async () => {
+  if (loadFailed.value) {
+    toast.error(t('settings.loadFailedNoSave'))
+    return
+  }
   try {
     const settingDomain = new domain.PwaSetting(form)
     await SavePwaSettingFromFrontend(settingDomain)

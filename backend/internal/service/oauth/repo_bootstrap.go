@@ -70,8 +70,11 @@ func ensureGiteeRepo(client *http.Client, token, username string) (map[string]st
 	result := map[string]string{"repository": repoName}
 
 	// 1. 检查仓库是否存在
-	checkURL := fmt.Sprintf("https://gitee.com/api/v5/repos/%s/%s?access_token=%s", username, repoName, token)
+	// 用 Authorization header 传 token，不要拼进 URL query——网络出错时 Go 的 *url.Error 会
+	// 带上完整请求 URL（query 参数不脱敏），token 会随错误信息进日志/崩溃报告泄露。
+	checkURL := fmt.Sprintf("https://gitee.com/api/v5/repos/%s/%s", username, repoName)
 	req, _ := http.NewRequest(http.MethodGet, checkURL, nil)
+	req.Header.Set("Authorization", "token "+token)
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "Gridea-Pro")
 

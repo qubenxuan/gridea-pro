@@ -3,11 +3,14 @@ package boot
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"gridea-pro/backend/internal/app"
 	"gridea-pro/backend/internal/config"
 	"gridea-pro/backend/internal/facade"
+	"gridea-pro/backend/internal/localfileauth"
 	versionpkg "gridea-pro/backend/internal/version"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -36,69 +39,118 @@ var (
 	menuAppDir       string
 )
 
-// NewFileServerMiddleware creates a secure middleware for serving local files.
-// It explicitly denies access to any file outside the rootPath to prevent directory traversal attacks.
+// NewFileServerMiddleware 为 webview 提供两类本地文件：
+//   - /post-images/<name>：文章图片，限定在 <站点>/post-images 目录内；
+//   - /local-file?path=<绝对路径>：配置里的头像/特色图/主题资源等图片，只放行站点目录内的文件，
+//     或用户经文件对话框主动选择并授权过的站点外文件（localfileauth）。
+//
+// 站点内文件一律经 os.Root 读取：由系统保证 ../ 与指向目录外的符号链接都出不去（与构建时跳过
+// 主题符号链接的约定一致）。威胁模型是 webview 内的 XSS 借这两个入口外传本机文件。
 func NewFileServerMiddleware(rootPath string) func(http.Handler) http.Handler {
+	cleanRoot := filepath.Clean(rootPath)
+	postImagesDir := filepath.Join(cleanRoot, "post-images")
+
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// 处理 /post-images/ 请求：从 appDir 提供文章内容图片
-			if strings.HasPrefix(r.URL.Path, "/post-images/") {
-				filePath := filepath.Join(rootPath, r.URL.Path)
-				absPath, err := filepath.Abs(filePath)
-				if err != nil || !strings.HasPrefix(absPath, rootPath) {
-					http.Error(w, "Invalid path", http.StatusBadRequest)
-					return
-				}
-				http.ServeFile(w, r, absPath)
+			if name, ok := strings.CutPrefix(r.URL.Path, "/post-images/"); ok {
+				setLocalFileSecurityHeaders(w)
+				serveFromRoot(w, r, postImagesDir, filepath.FromSlash(name))
 				return
 			}
 
-			// Only handle /local-file requests
 			if r.URL.Path != "/local-file" {
 				next.ServeHTTP(w, r)
 				return
 			}
 
-			// Get the requested file path
 			requestedPath := r.URL.Query().Get("path")
 			if requestedPath == "" {
 				http.Error(w, "Missing path parameter", http.StatusBadRequest)
 				return
 			}
-
-			// Security Check: Prevent Path Traversal
-			// 1. Resolve absolute path of the requested file
 			absRequestedPath, err := filepath.Abs(requestedPath)
 			if err != nil {
 				http.Error(w, "Invalid file path", http.StatusBadRequest)
 				return
 			}
 
-			// 2. We intentionally omit the check if the file is physically located within the allowed root directory
-			//    because users often select images from Downloads/Desktop and we need to allow previewing them before uploading.
-			//    Gridea Pro uses localhost for Wails, which is securely confined to the local user context.
-			//    Just ensure absolute path is used.
+			// 只允许常见图片扩展名：即使路径校验有疏漏，也读不到配置、密钥等非图片文件。
+			if !isServableImageExt(absRequestedPath) {
+				http.Error(w, "Forbidden file type", http.StatusForbidden)
+				return
+			}
+			setLocalFileSecurityHeaders(w)
 
-			// 3. Ensure the file exists and is not a directory
-			fileInfo, err := os.Stat(absRequestedPath)
+			if rel, err := filepath.Rel(cleanRoot, absRequestedPath); err == nil && filepath.IsLocal(rel) {
+				serveFromRoot(w, r, cleanRoot, rel)
+				return
+			}
+
+			// 站点外：只有经 OpenImageDialog 等主动选择入口授权过的文件可读。
+			f, err := localfileauth.Open(absRequestedPath)
 			if err != nil {
-				if os.IsNotExist(err) {
+				if errors.Is(err, fs.ErrNotExist) {
 					http.Error(w, "File not found", http.StatusNotFound)
 				} else {
-					http.Error(w, "Error accessing file", http.StatusInternalServerError)
+					http.Error(w, "Forbidden path", http.StatusForbidden)
 				}
 				return
 			}
-
-			if fileInfo.IsDir() {
-				http.Error(w, "Cannot serve directories", http.StatusForbidden)
-				return
-			}
-
-			// Serve the validated file
-			http.ServeFile(w, r, absRequestedPath)
+			defer func() { _ = f.Close() }()
+			serveOpenedFile(w, r, f)
 		})
 	}
+}
+
+// setLocalFileSecurityHeaders：SVG 可内嵌脚本，若被直接导航/加载为文档会在应用同源执行。
+// CSP 禁掉脚本与插件，不影响 <img> 内联预览。
+func setLocalFileSecurityHeaders(w http.ResponseWriter) {
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+}
+
+func isServableImageExt(p string) bool {
+	switch strings.ToLower(filepath.Ext(p)) {
+	case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg", ".ico", ".avif", ".tiff", ".tif":
+		return true
+	}
+	return false
+}
+
+// serveFromRoot 在 dir 内打开相对路径 name 并返回。越界（../、绝对路径、指向外部的符号链接）
+// 由 os.Root 拒绝，返回 403；不存在返回 404。
+func serveFromRoot(w http.ResponseWriter, r *http.Request, dir, name string) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		http.Error(w, "File not found", http.StatusNotFound)
+		return
+	}
+	defer func() { _ = root.Close() }()
+
+	f, err := root.Open(name)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			http.Error(w, "File not found", http.StatusNotFound)
+		} else {
+			http.Error(w, "Forbidden path", http.StatusForbidden)
+		}
+		return
+	}
+	defer func() { _ = f.Close() }()
+	serveOpenedFile(w, r, f)
+}
+
+func serveOpenedFile(w http.ResponseWriter, r *http.Request, f *os.File) {
+	info, err := f.Stat()
+	if err != nil {
+		http.Error(w, "Error accessing file", http.StatusInternalServerError)
+		return
+	}
+	if info.IsDir() {
+		http.Error(w, "Cannot serve directories", http.StatusForbidden)
+		return
+	}
+	http.ServeContent(w, r, info.Name(), info.ModTime(), f)
 }
 
 // openInOS 使用系统默认程序打开文件或文件夹（跨平台）
@@ -180,6 +232,11 @@ func Run(assets embed.FS, version string) {
 		appDir = defaultPath
 	}
 
+	// 在初始化 Services 前先确保站点脚手架落盘：
+	// NewAppServices 会立即读取 tags.json / categories.json 做重复审计，若在 InitSite 之前执行，
+	// 全新目录尚未拷贝默认文件，仓库会把空列表缓存为 loaded=true，导致首次启动读不到默认数据。
+	preInitSite(assets, appDir)
+
 	// 初始化 Services (Facade)
 	services := facade.NewAppServices(appDir, assets)
 
@@ -232,14 +289,19 @@ func Run(assets embed.FS, version string) {
 			Middleware: NewFileServerMiddleware(appDir), // Inject secure middleware
 		},
 		BackgroundColour: &options.RGBA{R: 255, G: 255, B: 255, A: 1},
-		StartHidden: false,
-		Debug: options.Debug{
-    		OpenInspectorOnStartup: true,
-		},
+		StartHidden:      true,
 		OnStartup: func(ctx context.Context) {
 			appCtx = ctx // Capture context
-			application.Startup(ctx)
-			services.Startup(ctx)
+
+			// 前端可能在 Startup 期间就发出这些事件（Wails 在各平台都是 OnStartup 与页面加载并行），
+			// 监听必须先于耗时的 Startup 注册，否则事件会被静默丢弃。
+
+			// 前端未被 ErrorBoundary 消化的错误在此汇总，便于用户反馈时从应用日志取证
+			wailsRuntime.EventsOn(ctx, "renderer-error", func(optionalData ...interface{}) {
+				if len(optionalData) > 0 {
+					log.Printf("[renderer-error] %v", optionalData[0])
+				}
+			})
 
 			// 监听前端语言切换事件，运行时重建菜单（仅 macOS 有原生菜单）
 			if !frameless {
@@ -254,6 +316,15 @@ func Run(assets embed.FS, version string) {
 					}
 				})
 			}
+
+			services.Startup(ctx)
+			application.Startup(ctx)
+		},
+		// StartHidden 下窗口需显式显示。前端 safeWindowShow 受 Wails 运行时注入时序影响，
+		// 挂载时机早于运行时就绪时会跳过显示，导致主窗口永久隐藏（#102）。
+		// OnDomReady 在运行时注入完成后才触发，在此兜底显示一次，消除该竞态。
+		OnDomReady: func(ctx context.Context) {
+			wailsRuntime.WindowShow(ctx)
 		},
 		OnShutdown: application.Shutdown,
 		Menu:       appMenu,
@@ -277,6 +348,8 @@ func Run(assets embed.FS, version string) {
 			services.PwaSetting,
 			services.AI,
 			services.OAuth,
+			services.ImageHosting,
+			services.ImageOptimizeSetting,
 			services.Update,
 		},
 		Windows: &windows.Options{
@@ -397,14 +470,9 @@ func buildMenu(
 		appMenu.Append(menu.EditMenu())
 	} else {
 		// Windows/Linux: WebView2/WebKit2GTK 原生处理 Ctrl+C/V
+		// 注：Tiptap 编辑器无内置查找/替换，故不再提供 Find/Replace 菜单项——
+		// 保留会让用户按 Cmd+F 却毫无反应，反成体验缺陷。仅保留已实现的「复制 HTML」。
 		editMenu := appMenu.AddSubmenu(T("edit"))
-		editMenu.AddText(T("edit.find"), keys.CmdOrCtrl("f"), func(_ *menu.CallbackData) {
-			emitEvent("menu:find")
-		})
-		editMenu.AddText(T("edit.replace"), keys.Combo("f", keys.CmdOrCtrlKey, keys.OptionOrAltKey), func(_ *menu.CallbackData) {
-			emitEvent("menu:replace")
-		})
-		editMenu.AddSeparator()
 		editMenu.AddText(T("edit.copyHTML"), nil, func(_ *menu.CallbackData) {
 			emitEvent("menu:copy-html")
 		})
@@ -416,14 +484,8 @@ func buildMenu(
 	viewMenu := appMenu.AddSubmenu(T("view"))
 
 	if runtime.GOOS == "darwin" {
-		// macOS: Find/Replace/CopyHTML 放入 View 菜单（原生 Edit 菜单无法自定义）
-		viewMenu.AddText(T("edit.find"), keys.CmdOrCtrl("f"), func(_ *menu.CallbackData) {
-			emitEvent("menu:find")
-		})
-		viewMenu.AddText(T("edit.replace"), keys.Combo("f", keys.CmdOrCtrlKey, keys.OptionOrAltKey), func(_ *menu.CallbackData) {
-			emitEvent("menu:replace")
-		})
-		viewMenu.AddSeparator()
+		// macOS: CopyHTML 放入 View 菜单（原生 Edit 菜单无法自定义）。
+		// Find/Replace 已移除——Tiptap 无内置查找替换，保留只会让 Cmd+F 无响应误导用户。
 		viewMenu.AddText(T("edit.copyHTML"), nil, func(_ *menu.CallbackData) {
 			emitEvent("menu:copy-html")
 		})

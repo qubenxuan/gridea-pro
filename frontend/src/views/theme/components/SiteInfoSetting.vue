@@ -76,11 +76,11 @@
         }}</label>
         <div class="max-w-sm">
           <div
-            class="w-24 h-24 border-1 border-dashed border-input rounded-lg flex items-center justify-center cursor-pointer hover:border-[var(--primary-border)] transition-colors relative overflow-hidden bg-background"
+            class="w-24 h-24 border-1 border-dashed border-input rounded-lg flex items-center justify-center cursor-pointer hover:border-primary transition-colors relative overflow-hidden bg-background"
             @click="pickFavicon">
             <img v-if="faviconPath" :src="faviconPath" class="w-full h-full object-cover" />
             <div v-else class="flex flex-col items-center text-muted-foreground">
-              <i class="ri-add-line text-2xl mb-1"></i>
+              <Plus class="w-6 h-6 mb-1" />
               <span class="text-xs">Upload</span>
             </div>
           </div>
@@ -93,11 +93,11 @@
         }}</label>
         <div class="max-w-sm">
           <div
-            class="w-24 h-24 border-1 border-dashed border-input rounded-lg flex items-center justify-center cursor-pointer hover:border-[var(--primary-border)] transition-colors relative overflow-hidden bg-background"
+            class="w-24 h-24 border-1 border-dashed border-input rounded-lg flex items-center justify-center cursor-pointer hover:border-primary transition-colors relative overflow-hidden bg-background"
             @click="pickAvatar">
             <img v-if="avatarPath" :src="avatarPath" class="w-full h-full object-cover" />
             <div v-else class="flex flex-col items-center text-muted-foreground">
-              <i class="ri-add-line text-2xl mb-1"></i>
+              <Plus class="w-6 h-6 mb-1" />
               <span class="text-xs">Upload</span>
             </div>
           </div>
@@ -110,7 +110,7 @@
       <div class="flex justify-end w-full">
         <Button
 variant="default"
-          class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-primary-foreground hover:bg-[var(--primary-solid-hover)] cursor-pointer"
+          class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
           @click="saveTheme">
           {{ $t('common.save') }}
         </Button>
@@ -121,6 +121,7 @@ variant="default"
 
 <script lang="ts" setup>
 import { reactive, onMounted, ref } from 'vue'
+import { Plus } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { useSiteStore } from '@/stores/site'
 import { toast } from 'vue-sonner'

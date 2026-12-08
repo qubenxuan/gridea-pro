@@ -13,7 +13,7 @@
                         <Input v-model="form.fileName" class="flex-1"
                             @change="(e: any) => $emit('fileNameChange', e)" />
                         <Button variant="outline" size="icon"
-                            class="shrink-0 size-10 border-[var(--primary-border)] text-[var(--primary-strong)] hover:text-[var(--primary-strong)] hover:bg-[var(--primary-soft)] cursor-pointer"
+                            class="shrink-0 size-10 border-primary/20 text-primary/60 hover:text-primary hover:bg-primary/5 cursor-pointer"
                             :disabled="isGeneratingSlug"
                             :title="$t('settings.ai.generateSlug')"
                             @click="$emit('generateSlug')">
@@ -24,6 +24,19 @@
                             </svg>
                         </Button>
                     </div>
+                </div>
+
+                <!-- SEO Description -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <Label>{{ $t('article.seoDescription') }}</Label>
+                        <span :class="cn('text-xs tabular-nums', descriptionLength > 160 ? 'text-destructive' : 'text-muted-foreground')">
+                            {{ descriptionLength }} / 160
+                        </span>
+                    </div>
+                    <Textarea v-model="form.description" :rows="3" class="resize-none"
+                        :placeholder="$t('article.seoDescriptionPlaceholder')" />
+                    <p class="text-xs text-muted-foreground">{{ $t('article.seoDescriptionTip') }}</p>
                 </div>
 
                 <!-- Categories -->
@@ -47,9 +60,9 @@
                     <div>
                         <div class="flex flex-wrap gap-2 p-2 border rounded-md bg-background min-h-[32px] mb-2">
                             <span v-for="tag in form.tags" :key="tag"
-                                class="inline-flex items-center px-2 py-0.5 rounded-full bg-[var(--primary-soft)] border border-[var(--primary-border)] text-xs text-[var(--primary-strong)]">
+                                class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-xs text-primary/80">
                                 {{ tag }}
-                                <button class="ml-1 text-[var(--primary-strong)] hover:text-[var(--destructive-strong)]"
+                                <button class="ml-1 text-primary/60 hover:text-destructive"
                                     @click="$emit('removeTag', tag)">
                                     <XMarkIcon class="size-3" />
                                 </button>
@@ -62,7 +75,7 @@
                         </div>
                         <div class="flex flex-wrap gap-2 max-h-[120px] overflow-y-auto p-1 border rounded-md">
                             <span v-for="t in availableTags" :key="t"
-                                class="cursor-pointer text-xs px-2 py-1 rounded-full bg-[var(--primary-soft)] hover:bg-[var(--primary-soft-hover)] border border-[var(--primary-border)] transition-colors select-none text-muted-foreground"
+                                class="cursor-pointer text-xs px-2 py-1 rounded-full bg-primary/5 hover:bg-primary/15 border border-primary/10 transition-colors select-none text-muted-foreground"
                                 @click="$emit('selectTag', t)">
                                 {{ t }}
                             </span>
@@ -76,7 +89,7 @@
                     <Popover>
                         <PopoverTrigger as-child>
                             <Button variant="outline" :class="cn(
-                                'w-full justify-start text-left font-normal hover:bg-[var(--primary-soft)] hover:text-[var(--primary-strong)] border-[var(--primary-border)] cursor-pointer',
+                                'w-full justify-start text-left font-normal hover:bg-primary/5 hover:text-primary border-primary/20 cursor-pointer',
                                 !dateValue && 'text-muted-foreground',
                             )">
                                 <CalendarIcon class="mr-2 h-4 w-4" />
@@ -106,7 +119,7 @@
                             :placeholder="$t('article.featureImagePlaceholder') || 'Image URL or Local Path'"
                             @update:model-value="(val: any) => $emit('update:featureDisplayValue', val as string)" />
 
-                        <div class="feature-uploader cursor-pointer border border-dashed rounded-md p-4 text-center hover:border-[var(--primary-border)] transition-colors bg-background"
+                        <div class="feature-uploader cursor-pointer border border-dashed rounded-md p-4 text-center hover:border-primary transition-colors bg-background"
                             @click="$emit('selectFeatureImage')">
                             <div v-if="featureImagePreviewSrc">
                                 <img class="feature-image mx-auto max-h-[150px] object-cover rounded-md"
@@ -114,19 +127,15 @@
                             </div>
                             <div v-else>
                                 <img src="@/assets/images/image_upload.svg" class="upload-img mx-auto w-20">
-                                <i class="ri-upload-2-line upload-icon text-lg mt-2 block text-muted-foreground"></i>
+                                <Upload class="upload-icon w-5 h-5 mt-2 mx-auto block text-muted-foreground" />
                                 <div class="text-xs text-muted-foreground mt-2">{{ $t('article.selectLocalImage') }}</div>
                             </div>
                         </div>
 
-                        <Button
-                            v-if="featureDisplayValue"
-                            variant="destructive"
-                            size="sm"
-                            class="mt-2 w-full bg-destructive text-destructive-foreground hover:bg-[var(--destructive-strong)] hover:text-destructive-foreground"
+                        <Button v-if="featureDisplayValue" variant="destructive" size="sm" class="mt-2 w-full"
                             @click.stop="$emit('clearFeatureImage')">
                             <template #icon>
-                                <TrashIcon class="size-4 mr-2 text-current" />
+                                <TrashIcon class="size-4 mr-2" />
                             </template>
                             {{ $t('common.delete') }}
                         </Button>
@@ -148,12 +157,12 @@
 
             <SheetFooter class="flex-shrink-0 px-6 py-4 border-t gap-3">
                 <Button variant="outline"
-                    class="w-18 h-8 text-xs justify-center rounded-full border border-[var(--primary-border)] text-[var(--primary-strong)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-strong)] cursor-pointer"
+                    class="w-18 h-8 text-xs justify-center rounded-full border border-primary/20 text-primary/80 hover:bg-primary/5 hover:text-primary cursor-pointer"
                     @click="openModel = false">
                     {{ $t('common.cancel') }}
                 </Button>
                 <Button variant="default"
-                    class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-primary-foreground hover:bg-[var(--primary-solid-hover)] cursor-pointer"
+                    class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
                     @click="$emit('confirmPublish')">
                     {{ $t('article.publish') }}
                 </Button>
@@ -164,9 +173,11 @@
 
 <script lang="ts" setup>
 import { computed, ref, watch, nextTick } from 'vue'
+import { Upload } from '@lucide/vue'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { Calendar } from '@/components/ui/calendar'
@@ -182,13 +193,16 @@ const props = defineProps<{
     form: ArticleFormState
     tagInput: string
     availableTags: string[]
-    availableCategories: { name: string; slug: string }[]  // 分类对象列表
+    availableCategories: { name: string; slug: string; id: string }[]  // 分类对象列表
     dateValue: DateValue
     dateTimeValue: string
     featureDisplayValue: string
     featureImagePreviewSrc: string
     isGeneratingSlug?: boolean
 }>()
+
+// 按字符（而非 UTF-16 码元）计数，中文与 emoji 都算 1 个
+const descriptionLength = computed(() => [...(props.form.description || '')].length)
 
 const emit = defineEmits<{
     'update:open': [value: boolean]

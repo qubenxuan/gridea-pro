@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"gridea-pro/backend/internal/domain"
+	"gridea-pro/backend/internal/webpconvert"
 	"log"
 	"os"
 	"path/filepath"
@@ -15,22 +16,25 @@ import (
 	"sync"
 	"time"
 
+	securejoin "github.com/cyphar/filepath-securejoin"
 	gonanoid "github.com/matoous/go-nanoid/v2"
 	"gopkg.in/yaml.v3"
 )
 
 type postRepository struct {
-	mu     sync.RWMutex
-	appDir string
-	cache  []domain.Post
-	loaded bool
+	mu           sync.RWMutex
+	appDir       string
+	cache        []domain.Post
+	loaded       bool
+	imageOptRepo domain.ImageOptimizeSettingRepository // 可为 nil（如 MCP 场景），nil 时 WebP 转换禁用
 }
 
-func NewPostRepository(appDir string) domain.PostRepository {
+func NewPostRepository(appDir string, imageOptRepo domain.ImageOptimizeSettingRepository) domain.PostRepository {
 	return &postRepository{
-		appDir: appDir,
-		cache:  make([]domain.Post, 0),
-		loaded: false,
+		appDir:       appDir,
+		cache:        make([]domain.Post, 0),
+		loaded:       false,
+		imageOptRepo: imageOptRepo,
 	}
 }
 
@@ -38,6 +42,7 @@ func NewPostRepository(appDir string) domain.PostRepository {
 type postYaml struct {
 	ID          string   `yaml:"id"`
 	Title       string   `yaml:"title"`
+	Description string   `yaml:"description,omitempty"` // SEO 描述
 	CreatedAt   string   `yaml:"createdAt,omitempty"`
 	Date        string   `yaml:"date,omitempty"`    // 兼容老版本
 	UpdatedAt   string   `yaml:"updated,omitempty"` // 最后修改时间
@@ -144,6 +149,10 @@ func (r *postRepository) save(ctx context.Context, post *domain.Post, isUpdate b
 	default:
 	}
 
+	// 入口归一：保证写盘/缓存键用的 FileName 是裸名（消除 .md 双扩展 / 缓存失同步）
+	post.FileName = normalizeFileName(post.FileName)
+	post.DeleteFileName = normalizeFileName(post.DeleteFileName)
+
 	// Ensure cache is loaded before modifying it (to avoid partial state if saving without listing first)
 	// Although we are locking, consistency suggests we should have loaded state.
 	// But simply appending to cache if not loaded might be risky if we later load/overwrite.
@@ -174,15 +183,26 @@ func (r *postRepository) save(ctx context.Context, post *domain.Post, isUpdate b
 	feature := post.FeatureImagePath
 
 	// Handle Image Copy
-	if post.FeatureImage.Name != "" && post.FeatureImage.Path != "" {
+	if post.FeatureImage.Name != "" && post.FeatureImage.Path != "" && isImageExt(post.FeatureImage.Path) {
+		srcPath := post.FeatureImage.Path
 		ext := filepath.Ext(post.FeatureImage.Name)
+
+		// 如果启用了 WebP 转换且格式支持，先转换
+		if webpEnabled, webpQuality := GetWebpSetting(r.imageOptRepo, ctx); webpEnabled && webpconvert.NeedsConversion(srcPath) {
+			if tmpPath, err := webpconvert.ConvertToWebP(srcPath, webpQuality); err == nil && tmpPath != "" {
+				srcPath = tmpPath
+				ext = ".webp"
+				defer os.Remove(tmpPath) // 清理临时文件
+			}
+		}
+
 		newPath := filepath.Join(postImageDir, post.FileName+ext)
 		// 源路径与目标路径相同时跳过复制，避免 CopyFile 将文件截断为 0 字节
-		if post.FeatureImage.Path == newPath {
+		if sameFilePath(srcPath, newPath) {
 			feature = "/post-images/" + post.FileName + ext
-		} else if err := CopyFile(post.FeatureImage.Path, newPath); err == nil {
+		} else if err := CopyFile(srcPath, newPath); err == nil {
 			feature = "/post-images/" + post.FileName + ext
-			if strings.Contains(post.FeatureImage.Path, postImageDir) {
+			if pathInsideDir(post.FeatureImage.Path, postImageDir) {
 				_ = os.Remove(post.FeatureImage.Path)
 			}
 		}
@@ -203,6 +223,7 @@ func (r *postRepository) save(ctx context.Context, post *domain.Post, isUpdate b
 	meta := postYaml{
 		ID:          post.ID,
 		Title:       post.Title,
+		Description: post.Description,
 		CreatedAt:   post.CreatedAt.Format(domain.TimeLayout),
 		UpdatedAt:   updatedAt.Format(domain.TimeLayout),
 		Tags:        post.Tags,
@@ -224,25 +245,25 @@ func (r *postRepository) save(ctx context.Context, post *domain.Post, isUpdate b
 
 	postPath := filepath.Join(postsDir, post.FileName+".md")
 
-	if isUpdate {
-		if post.DeleteFileName != "" && post.DeleteFileName != post.FileName {
-			oldPath := filepath.Join(postsDir, post.DeleteFileName+".md")
-			// 标记为 self-write：rename 场景下 fsnotify 会看到 oldPath REMOVE 事件，
-			// 让 watcher 跳过这次自激，避免"改文件名保存 → 两次渲染"。
-			DefaultWriteGate.MarkSelfWrite(oldPath)
-			_ = os.Remove(oldPath)
-			// Remove from cache logic below handles "old" file by filtering/looping
-		}
-	} else {
+	if !isUpdate {
 		if _, err := os.Stat(postPath); err == nil {
 			return fmt.Errorf("post file already exists: %s", post.FileName)
 		}
 	}
 
-	// Idempotent check optimization could be here, but with cache update we probably want to proceed.
 	// Write file atomically to prevent data loss
 	if err := WriteFileAtomic(postPath, []byte(mdContent), 0644); err != nil {
 		return fmt.Errorf("failed to write post file: %w", err)
+	}
+
+	// 改名场景：必须在新文件写入成功之后再删除旧文件。
+	// 若先删旧文件、后写新文件而写入失败，旧文件已丢、新文件未建，文章会彻底丢失。
+	if isUpdate && post.DeleteFileName != "" && post.DeleteFileName != post.FileName {
+		oldPath := filepath.Join(postsDir, post.DeleteFileName+".md")
+		// 标记为 self-write：rename 场景下 fsnotify 会看到 oldPath REMOVE 事件，
+		// 让 watcher 跳过这次自激，避免"改文件名保存 → 两次渲染"。
+		DefaultWriteGate.MarkSelfWrite(oldPath)
+		_ = os.Remove(oldPath)
 	}
 
 	// Update Cache
@@ -290,6 +311,10 @@ func (r *postRepository) save(ctx context.Context, post *domain.Post, isUpdate b
 }
 
 func (r *postRepository) Delete(ctx context.Context, fileName string) error {
+	fileName = normalizeFileName(fileName)
+	if !domain.IsSafeFileName(fileName) {
+		return fmt.Errorf("invalid filename: %s", fileName)
+	}
 	if err := r.scanPosts(); err != nil {
 		return err
 	}
@@ -305,8 +330,9 @@ func (r *postRepository) Delete(ctx context.Context, fileName string) error {
 	if err == nil {
 		post, _ := r.parsePost(string(content), fileName+".md")
 		if post.Feature != "" && !strings.HasPrefix(post.Feature, "http") {
-			featurePath := filepath.Join(r.appDir, strings.TrimPrefix(post.Feature, "/"))
-			_ = os.Remove(featurePath)
+			if featurePath := r.resolveInsideSite(post.Feature); featurePath != "" {
+				_ = os.Remove(featurePath)
+			}
 		}
 		re := regexp.MustCompile(`!\[.*?\]\((.+?)\)`)
 		matches := re.FindAllStringSubmatch(post.Content, -1)
@@ -314,8 +340,9 @@ func (r *postRepository) Delete(ctx context.Context, fileName string) error {
 			if len(match) > 1 {
 				imgPath := match[1]
 				if !strings.HasPrefix(imgPath, "http") {
-					fullPath := filepath.Join(r.appDir, strings.TrimPrefix(imgPath, "/"))
-					_ = os.Remove(fullPath)
+					if fullPath := r.resolveInsideSite(imgPath); fullPath != "" {
+						_ = os.Remove(fullPath)
+					}
 				}
 			}
 		}
@@ -324,8 +351,12 @@ func (r *postRepository) Delete(ctx context.Context, fileName string) error {
 	// 标记为 self-write 后再 Remove：前端 DeletePostFromFrontend 已经显式 emit
 	// app-site-reload，watcher 不需要对这次 REMOVE 事件重复触发渲染。
 	DefaultWriteGate.MarkSelfWrite(postPath)
-	if err := os.Remove(postPath); err != nil && !os.IsNotExist(err) {
-		return err
+	if err := os.Remove(postPath); err != nil {
+		if !os.IsNotExist(err) {
+			return err
+		}
+		// 文件不在磁盘（已被删/路径不符）——归一后这通常是幂等删除，记一条以防隐性不一致。
+		log.Printf("[postRepo] delete: file already absent on disk: %s", postPath)
 	}
 
 	// Update Cache
@@ -341,7 +372,34 @@ func (r *postRepository) Delete(ctx context.Context, fileName string) error {
 	return nil
 }
 
+// isImageExt 校验特色图源文件是否为受支持的图片扩展名。特色图来自前端文件选择器，
+// 加白名单避免被诱导把任意本地文件（如密钥、配置）复制进公开的 post-images 目录后随站点发布泄露。
+func isImageExt(path string) bool {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg", ".avif", ".tif", ".tiff", ".ico":
+		return true
+	}
+	return false
+}
+
+// resolveInsideSite 把站点相对的媒体路径（post.Feature / 正文 ![](...)）安全解析为绝对路径，
+// 保证结果落在站点目录内。若路径含 ../ 穿越到站点目录之外（这些路径来自文章 frontmatter/正文，
+// 可由前端或 MCP 完全控制），返回空串——避免删除文章时被诱导 os.Remove 站点外的任意本地文件。
+func (r *postRepository) resolveInsideSite(rel string) string {
+	rel = strings.TrimPrefix(rel, "/")
+	if rel == "" {
+		return ""
+	}
+	// SecureJoin 会把 ../ 夹在根内解析，绝不逃逸 r.appDir。
+	joined, err := securejoin.SecureJoin(r.appDir, rel)
+	if err != nil {
+		return ""
+	}
+	return joined
+}
+
 func (r *postRepository) GetByFileName(ctx context.Context, fileName string) (*domain.Post, error) {
+	fileName = normalizeFileName(fileName)
 	if err := r.scanPosts(); err != nil {
 		return nil, err
 	}
@@ -400,10 +458,80 @@ func (r *postRepository) GetAll(ctx context.Context) ([]domain.Post, error) {
 	return slices.Clone(r.cache), nil
 }
 
+// RewritePostTags 见接口注释：全程持 r.mu 对 live cache 逐篇改标签并落盘，
+// 与 save()（同样持 r.mu）互斥，杜绝级联覆盖用户刚保存正文的丢编辑窗口。
+func (r *postRepository) RewritePostTags(ctx context.Context, mutate func(p *domain.Post) bool) error {
+	if err := r.scanPosts(); err != nil {
+		return err
+	}
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	postsDir := filepath.Join(r.appDir, "posts")
+	for i := range r.cache {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+		}
+
+		// 传副本给 mutate，避免其在返回 false 时留下半改状态污染缓存。
+		p := r.cache[i]
+		if !mutate(&p) {
+			continue
+		}
+
+		// 仅重写标签字段，正文与其余 frontmatter 取自当前缓存（即最新已提交内容），
+		// 不 bump UpdatedAt——级联是系统操作，不应改动文章的"最后修改时间"（影响 RSS 排序等）。
+		meta := postYaml{
+			ID:          p.ID,
+			Title:       p.Title,
+			Description: p.Description,
+			CreatedAt:   p.CreatedAt.Format(domain.TimeLayout),
+			UpdatedAt:   p.UpdatedAt.Format(domain.TimeLayout),
+			Tags:        p.Tags,
+			TagIDs:      p.TagIDs,
+			Categories:  p.Categories,
+			CategoryIDs: p.CategoryIDs,
+			Published:   p.Published,
+			HideInList:  p.HideInList,
+			Feature:     p.Feature,
+			IsTop:       p.IsTop,
+		}
+		yamlBytes, err := yaml.Marshal(&meta)
+		if err != nil {
+			return fmt.Errorf("marshal post yaml (cascade): %w", err)
+		}
+		mdContent := fmt.Sprintf("---\n%s---\n\n%s", string(yamlBytes), p.Content)
+		postPath := filepath.Join(postsDir, p.FileName+".md")
+		// 标记 self-write：级联落盘不应触发 watcher 再渲染（调用方负责统一 reload）。
+		DefaultWriteGate.MarkSelfWrite(postPath)
+		if err := WriteFileAtomic(postPath, []byte(mdContent), 0644); err != nil {
+			return fmt.Errorf("write post file (cascade): %w", err)
+		}
+		r.cache[i] = p
+	}
+
+	r.saveCacheJSON()
+	return nil
+}
+
 func (r *postRepository) saveCacheJSON() {
 	dbPath := filepath.Join(r.appDir, "config", "posts.json")
 	db := map[string]interface{}{"posts": r.cache}
 	_ = SaveJSONFileIdempotent(dbPath, db)
+}
+
+// normalizeFileName 去掉文件名末尾的 .md（含历史遗留的多重 .md）。
+// repo 内部不变量：FileName 始终为裸名——save 写盘时补 .md、parsePost 读盘时去 .md，
+// 二者约定一致。所有外部入口（save / Delete / GetByFileName）先归一，避免调用方
+// 传 "x.md" 造成 "x.md.md" 落盘或缓存键失同步。
+func normalizeFileName(name string) string {
+	for strings.HasSuffix(name, ".md") {
+		name = strings.TrimSuffix(name, ".md")
+	}
+	return name
 }
 
 func (r *postRepository) parsePost(content string, filename string) (domain.Post, error) {
@@ -466,6 +594,7 @@ func (r *postRepository) parsePost(content string, filename string) (domain.Post
 	post := domain.Post{
 		ID:          meta.ID,
 		Title:       meta.Title,
+		Description: strings.TrimSpace(meta.Description),
 		CreatedAt:   parsedDate,
 		UpdatedAt:   updatedAt,
 		Tags:        meta.Tags,
@@ -478,7 +607,7 @@ func (r *postRepository) parsePost(content string, filename string) (domain.Post
 		IsTop:       meta.IsTop,
 		Content:     postContent,
 		Abstract:    abstract,
-		FileName:    strings.TrimSuffix(filename, ".md"),
+		FileName:    normalizeFileName(filename),
 	}
 
 	return post, nil

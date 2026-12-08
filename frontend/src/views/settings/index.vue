@@ -16,7 +16,7 @@ ref="lineRef" class="tab-transition absolute bottom-0 h-[2px] bg-primary rounded
               <button
 :ref="(el) => setBtnRef(el as any, index)"
                 class="tab-btn relative z-20 px-4 py-2 text-[12px] font-medium tracking-wide transition-all duration-500 cursor-pointer whitespace-nowrap outline-none"
-                :class="selected ? 'active text-[var(--primary-strong)]' : 'text-muted-foreground hover:text-[var(--primary-strong)]'"
+                :class="selected ? 'active text-primary' : 'text-muted-foreground hover:text-primary'"
                 style="--wails-draggable: no-drag">
                 <span class="text-glow">{{ t(`settings.${key}.title`) }}</span>
               </button>
@@ -39,6 +39,9 @@ ref="lineRef" class="tab-transition absolute bottom-0 h-[2px] bg-primary rounded
           <TabPanel class="focus:outline-none">
             <cdn-setting></cdn-setting>
           </TabPanel>
+          <TabPanel class="focus:outline-none">
+            <image-hosting-setting></image-hosting-setting>
+          </TabPanel>
         </TabPanels>
       </div>
     </TabGroup>
@@ -53,10 +56,11 @@ import BasicSetting from './components/BasicSetting.vue'
 import PwaSetting from './components/PwaSetting.vue'
 import SeoSetting from './components/SeoSetting.vue'
 import CdnSetting from './components/CdnSetting.vue'
+import ImageHostingSetting from './components/ImageHostingSetting.vue'
 
 const { t } = useI18n()
 
-const tabs = ['network', 'pwa', 'seo', 'cdn']
+const tabs = ['network', 'pwa', 'seo', 'cdn', 'imageHosting']
 const currentTab = ref('network')
 
 const tabListRef = ref<any>(null)
@@ -149,7 +153,6 @@ onUnmounted(() => {
 }
 
 .text-glow {
-  text-shadow: 0 0 15px rgba(99, 102, 241, 0);
   transition: all 0.2s ease;
 }
 

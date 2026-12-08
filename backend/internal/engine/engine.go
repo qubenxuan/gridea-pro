@@ -10,12 +10,36 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"golang.org/x/sync/errgroup"
 )
+
+// shouldPreserveOnFullClean 判断首次渲染（无 manifest）逐项清理 output 时，某个顶层条目是否属于
+// 「用户自定义、非引擎产物」而必须保留。除固定名单外，还覆盖搜索引擎站长验证文件、静态托管配置等
+// 常见模式——这些文件一旦被误删，用户的域名验证/收录/CDN 规则就会失效且不易察觉。
+func shouldPreserveOnFullClean(name string) bool {
+	switch name {
+	case "CNAME", ".nojekyll", ".well-known", "ads.txt", "robots.txt",
+		"_headers", "_redirects", "favicon.ico", "security.txt",
+		".htaccess", "_worker.js", "BingSiteAuth.xml":
+		return true
+	}
+	lower := strings.ToLower(name)
+	switch {
+	// Google / 百度 / 站长平台的验证文件：google<token>.html、baidu_verify_<token>.html 等
+	case strings.HasPrefix(lower, "google") && strings.HasSuffix(lower, ".html"),
+		strings.HasPrefix(lower, "baidu_verify"),
+		strings.HasPrefix(lower, "baiduverify"),
+		strings.HasPrefix(lower, "yandex_") && strings.HasSuffix(lower, ".html"),
+		strings.HasSuffix(lower, ".txt") && strings.Contains(lower, "verification"):
+		return true
+	}
+	return false
+}
 
 // Engine 渲染协调器，组合各个独立的渲染子模块
 type Engine struct {
@@ -55,6 +79,27 @@ type Engine struct {
 
 	// 渲染产物跟踪器（单次渲染内共享）
 	manifest *RenderManifest
+
+	// onWarning 上报面向用户的渲染警告。用回调注入而不是直接 EventsEmit，
+	// 是为了让 engine 包不依赖 wails runtime（与 deploy.LogFunc 同样的考虑）。
+	onWarning func(string)
+}
+
+// SetWarningHandler 注入渲染警告的上报通道。
+// 不注入时警告只留在日志里，渲染行为不受影响。
+func (s *Engine) SetWarningHandler(fn func(string)) {
+	s.onWarning = fn
+}
+
+// reportWarnings 把本次渲染累积的警告推给上层展示。
+func (s *Engine) reportWarnings() {
+	warnings := s.pageRenderer.TakeWarnings()
+	if s.onWarning == nil {
+		return
+	}
+	for _, w := range warnings {
+		s.onWarning(w)
+	}
 }
 
 func New(
@@ -161,7 +206,7 @@ func (s *Engine) SetTheme(themeName string) error {
 //  2. 拿到 renderMu 后 Swap(0)：
 //     - 返回 1 → 说明还没人覆盖我的请求，由我来渲染
 //     - 返回 0 → 说明前一个渲染者的 Swap(0) 之后我的 Store(1) 才到达，
-//       且在我等锁时已经有别的渲染者看见并处理了，可以安全跳过
+//     且在我等锁时已经有别的渲染者看见并处理了，可以安全跳过
 //  3. N 个并发请求最多产生 2 次实际渲染（首次 + 合并一次）
 //
 // 详见 Engine 结构体中 renderMu / pending 字段注释。
@@ -215,12 +260,23 @@ func (s *Engine) renderAllImpl(ctx context.Context) error {
 		previousManifest = nil
 	}
 	if previousManifest == nil {
-		_ = os.RemoveAll(buildDir)
+		// 首次渲染（或 manifest 丢失/损坏被当作首次）：不能 RemoveAll 整个 buildDir，
+		// 否则会删掉用户放在 output 里的自定义文件（CNAME、ads.txt、.well-known 等静态托管必需文件、
+		// 以及搜索引擎站长验证文件）。改为逐项清理，保留这些用户文件，兼顾"清旧产物"与"不误删用户文件"。
+		if entries, derr := os.ReadDir(buildDir); derr == nil {
+			for _, e := range entries {
+				if shouldPreserveOnFullClean(e.Name()) {
+					continue
+				}
+				_ = os.RemoveAll(filepath.Join(buildDir, e.Name()))
+			}
+		}
 	}
 	_ = os.MkdirAll(buildDir, 0755)
 
-	// 初始化本次渲染的 tracker，注入到各子模块
-	s.manifest = NewRenderManifest(buildDir)
+	// 初始化本次渲染的 tracker，注入到各子模块。
+	// 带上上一轮清单：未变化的文件可直接复用已算好的 SHA，省去重复读盘。
+	s.manifest = NewRenderManifestWithPrevious(buildDir, previousManifest)
 	s.pageRenderer.SetManifest(s.manifest)
 	s.assetManager.SetManifest(s.manifest)
 	s.seoGenerator.SetManifest(s.manifest)
@@ -246,6 +302,7 @@ func (s *Engine) renderAllImpl(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("构建模板数据失败: %w", err)
 	}
+	templateData.ThemePages = s.pageRenderer.ThemePageSlugs(templateData.ThemeConfig)
 
 	// 4. 初始化 HTML 后处理器（SEO + CDN + PWA）
 	var postProcessor *HtmlPostProcessor
@@ -283,6 +340,7 @@ func (s *Engine) renderAllImpl(ctx context.Context) error {
 			themeVersion,
 			themeConfig.KatexEnabled,
 		)
+		postProcessor.SetAuthor(themeConfig.SiteAuthor)
 		s.pageRenderer.SetPostProcessor(postProcessor)
 	}
 
@@ -296,6 +354,7 @@ func (s *Engine) renderAllImpl(ctx context.Context) error {
 		{"首页", func() error { return s.pageRenderer.RenderIndex(ctx, buildDir, templateData) }},
 		{"博客列表页", func() error { return s.pageRenderer.RenderBlog(ctx, buildDir, templateData) }},
 		{"标签页", func() error { return s.pageRenderer.RenderTags(ctx, buildDir, templateData, themeConfig) }},
+		{"分类总览页", func() error { return s.pageRenderer.RenderCategories(ctx, buildDir, templateData) }},
 		{"归档页", func() error { return s.pageRenderer.RenderArchives(ctx, buildDir, templateData) }},
 		{"标签文章页", func() error { return s.pageRenderer.RenderTagPages(ctx, buildDir, templateData, themeConfig) }},
 		{"分类文章页", func() error { return s.pageRenderer.RenderCategoryPages(ctx, buildDir, templateData) }},
@@ -314,6 +373,9 @@ func (s *Engine) renderAllImpl(ctx context.Context) error {
 	// 外层 ctx 被取消（"取消发布"）时同样能传导进每个 goroutine。
 	g, gCtx := errgroup.WithContext(ctx)
 	g.SetLimit(runtime.NumCPU())
+
+	// 推荐阅读依赖全站文章，渲染各篇前一次算好
+	s.pageRenderer.SetRelatedPosts(computeRelatedPosts(templateData.Posts))
 
 	for _, post := range posts {
 		if !post.Published {
@@ -336,6 +398,7 @@ func (s *Engine) renderAllImpl(ctx context.Context) error {
 	asyncTasks := []renderTask{
 		{"友链页", func() error { return s.pageRenderer.RenderFriends(ctx, buildDir, templateData) }},
 		{"闪念页", func() error { return s.pageRenderer.RenderMemos(ctx, buildDir, templateData) }},
+		{"主题页面", func() error { return s.pageRenderer.RenderThemePages(ctx, buildDir, templateData) }},
 		{"404页面", func() error { return s.pageRenderer.Render404(buildDir, templateData) }},
 		{"搜索数据(search.json)", func() error { return s.searchBuilder.RenderSearchJSON(buildDir, templateData) }},
 		{"RSS订阅(feed.xml)", func() error {
@@ -356,15 +419,51 @@ func (s *Engine) renderAllImpl(ctx context.Context) error {
 			}
 			return s.seoGenerator.RenderRobotsTxt(buildDir, templateData, seoSetting.RobotsCustom)
 		}},
+		{"Google 站长验证文件", func() error {
+			return s.seoGenerator.RenderGoogleVerificationFile(buildDir, seoSetting.GoogleSearchConsoleCode)
+		}},
+		{"llms.txt", func() error {
+			if !seoSetting.LlmsTxtEnabled {
+				return nil
+			}
+			// 用户在 static/ 里放了自己写的 llms.txt：以用户的为准（CopySiteAssets 已发布）
+			if _, err := os.Stat(filepath.Join(s.appDir, DirStatic, LlmsTxtFileName)); err == nil {
+				s.logger.Info("static/llms.txt 已存在，使用自定义文件，跳过自动生成")
+				return nil
+			}
+			summary := strings.TrimSpace(seoSetting.MetaDescription)
+			if summary == "" {
+				summary = templateData.ThemeConfig.SiteDescription
+			}
+			return s.seoGenerator.RenderLlmsTxt(buildDir, templateData, LlmsTxtOptions{
+				Summary:            summary,
+				Extra:              seoSetting.LlmsTxtExtra,
+				OptionalCategories: seoSetting.LlmsTxtOptionalCategories,
+			})
+		}},
 		{"PWA Manifest(manifest.json)", func() error {
 			if pwaSetting.Enabled {
 				return s.pwaGenerator.RenderManifest(buildDir, &pwaSetting, templateData.ThemeConfig.SiteName, templateData.ThemeConfig.Language)
 			}
 			return nil
 		}},
+		{"PWA iOS 启动图", func() error {
+			if pwaSetting.Enabled {
+				return s.pwaGenerator.RenderAppleSplash(buildDir, &pwaSetting)
+			}
+			return nil
+		}},
 		{"PWA ServiceWorker(sw.js)", func() error {
 			if pwaSetting.Enabled {
 				return s.pwaGenerator.RenderServiceWorker(buildDir)
+			}
+			return nil
+		}},
+		{"PWA OfflinePage(offline.html)", func() error {
+			if pwaSetting.Enabled {
+				// sw.js 的 install 事件会执行 cache.add('/offline.html')，浏览器对 404 会 reject，
+				// 导致整个 Service Worker 安装失败、永不激活。因此开启 PWA 时必须一并生成离线页。
+				return s.pwaGenerator.RenderOfflinePage(buildDir, templateData.ThemeConfig.SiteName, pwaSetting.ThemeColor)
 			}
 			return nil
 		}},
@@ -421,6 +520,8 @@ func (s *Engine) renderAllImpl(ctx context.Context) error {
 	if err := s.manifest.Save(s.appDir); err != nil {
 		s.logger.Warn("保存渲染 manifest 失败", "error", err)
 	}
+
+	s.reportWarnings()
 
 	totalDuration := time.Since(startTime)
 	s.logger.Info(fmt.Sprintf("渲染完成，共 %d 篇文章，耗时: %v", len(posts), totalDuration))

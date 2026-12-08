@@ -14,7 +14,7 @@
         <!-- 提示信息 -->
         <div class="grid grid-cols-[180px_1fr] items-start gap-4">
           <div></div>
-          <div class="rounded-md border border-[var(--primary-border)] bg-[var(--primary-soft)] p-3 text-xs text-[var(--primary-strong)] max-w-sm">
+          <div class="rounded-md border border-primary/20 bg-primary/5 p-3 text-xs text-primary/80 max-w-sm">
             {{ t('settings.cdn.notice') }}
           </div>
         </div>
@@ -83,7 +83,7 @@
             <div></div>
             <div class="text-xs text-muted-foreground">
               {{ t('settings.cdn.jsdelivrTip') }}<br>
-              <code class="text-[var(--primary-strong)]">cdn.jsdelivr.net/gh/{{ form.githubUser || 'user' }}/{{ form.githubRepo || 'repo' }}@{{ form.githubBranch || 'main' }}/</code>
+              <code class="text-primary/80">cdn.jsdelivr.net/gh/{{ form.githubUser || 'user' }}/{{ form.githubRepo || 'repo' }}@{{ form.githubBranch || 'main' }}/</code>
             </div>
           </div>
         </template>
@@ -123,7 +123,7 @@
               />
               <button
                 type="button"
-                class="text-xs text-[var(--primary-strong)] hover:text-[var(--primary-strong)] cursor-pointer"
+                class="text-xs text-primary/70 hover:text-primary cursor-pointer"
                 @click="showVarsHelp = !showVarsHelp"
               >
                 {{ t('settings.cdn.configHelp') }}
@@ -151,14 +151,15 @@
         <Button
           v-if="form.enabled && form.provider === 'jsdelivr' && form.githubToken"
           variant="outline"
-          class="h-8 text-xs justify-center rounded-full border border-[var(--primary-border)] text-[var(--primary-strong)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-strong)] cursor-pointer"
+          class="h-8 text-xs justify-center rounded-full border border-primary/20 text-primary/80 hover:bg-primary/5 hover:text-primary cursor-pointer"
           :disabled="testLoading"
           @click="testUpload">
           {{ testLoading ? t('settings.cdn.testing') : t('settings.cdn.testUpload') }}
         </Button>
         <Button
           variant="default"
-          class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-primary-foreground hover:bg-[var(--primary-solid-hover)] cursor-pointer"
+          :disabled="loadFailed"
+          class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
           @click="submit">
           {{ t('common.save') }}
         </Button>
@@ -184,6 +185,8 @@ const { t } = useI18n()
 
 const showToken = ref(false)
 const testLoading = ref(false)
+// 加载失败标志：设置读取失败时表单为空，禁止保存以免空值覆盖磁盘配置。
+const loadFailed = ref(false)
 const showVarsHelp = ref(false)
 
 const presetPaths = [
@@ -238,10 +241,16 @@ onMounted(async () => {
     }
   } catch (e) {
     console.error('Failed to load CDN settings', e)
+    loadFailed.value = true
+    toast.error(t('settings.loadFailedNoSave'))
   }
 })
 
 const submit = async () => {
+  if (loadFailed.value) {
+    toast.error(t('settings.loadFailedNoSave'))
+    return
+  }
   try {
     const settingDomain = new domain.CdnSetting(form)
     await SaveCdnSettingFromFrontend(settingDomain)
