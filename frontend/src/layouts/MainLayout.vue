@@ -21,16 +21,16 @@ v-if="sidebarVisible"
             <li v-for="menu in sideMenus" :key="menu.router">
               <Button
 variant="ghost"
-                class="w-full justify-start px-3 py-2.5 h-12 font-normal hover:bg-accent cursor-pointer transition-colors"
+                class="w-full justify-start px-3 py-2.5 h-12 font-normal hover:bg-primary/15 cursor-pointer transition-colors"
                 :class="[
                   currentRouter === menu.router
-                    ? 'bg-accent text-foreground font-medium hover:bg-accent hover:text-foreground'
+                    ? 'bg-primary/10 text-primary font-medium hover:bg-primary/15'
                     : 'text-muted-foreground hover:text-foreground'
                 ]" @click="clickMenu(menu)">
                 <div class="flex items-center w-full">
                   <component
 :is="menu.icon" v-if="menu.icon" class="mr-3 size-4 transition-colors duration-200"
-                    :class="currentRouter === menu.router ? 'text-foreground' : 'text-muted-foreground group-hover:text-primary-text'" />
+                    :class="currentRouter === menu.router ? 'text-primary' : 'text-muted-foreground group-hover:text-primary'" />
                   <span class="text-xs flex-1 text-left">{{ menu.text }}</span>
                   <span
 v-if="menu.router === '/comments' && commentStore.unreadCount > 0"
@@ -39,7 +39,7 @@ v-if="menu.router === '/comments' && commentStore.unreadCount > 0"
                   </span>
                   <span
 v-if="(menu.count || 0) > 0" class="text-xs transition-colors duration-200 ml-2"
-                    :class="currentRouter === menu.router ? 'text-foreground opacity-80' : 'text-muted-foreground opacity-80'">
+                    :class="currentRouter === menu.router ? 'text-primary opacity-80' : 'text-muted-foreground opacity-50'">
                     {{ menu.count }}
                   </span>
                 </div>
@@ -53,7 +53,7 @@ v-if="(menu.count || 0) > 0" class="text-xs transition-colors duration-200 ml-2"
       <div class="p-4 bg-sidebar border-r border-border flex flex-col items-center gap-3 z-50">
         <Button
 variant="outline"
-          class="w-36 h-8 text-xs justify-center rounded-full border-[color:var(--primary-border)] hover:bg-accent cursor-pointer"
+          class="w-36 h-8 text-xs justify-center rounded-full border-primary/20 hover:bg-primary/5 cursor-pointer"
           @click="preview">
           <EyeIcon class="size-3 mr-2" />
           {{ t('nav.preview') }}
@@ -64,8 +64,8 @@ variant="outline"
 variant="default"
           class="w-36 h-8 text-xs justify-center rounded-full cursor-pointer"
           :class="publishLoading
-            ? 'bg-destructive text-destructive-foreground hover:bg-destructive'
-            : 'bg-primary text-primary-foreground hover:bg-primary'"
+            ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+            : 'bg-primary text-background hover:bg-primary/90'"
           @click="publishLoading ? cancelPublish() : publish()">
           <template v-if="publishLoading && !cancelling">
             <svg
@@ -111,7 +111,7 @@ fill-rule="evenodd" clip-rule="evenodd"
           <ArrowUpCircleIcon
             v-if="hasUpdate"
             :title="t('update.title')"
-            class="update-indicator size-4 cursor-pointer text-primary hover:text-primary-text transition-colors duration-300"
+            class="update-indicator size-4 cursor-pointer text-primary hover:text-primary/80 transition-colors duration-300"
             @click="openUpdateDialog" />
         </div>
       </div>
@@ -142,31 +142,31 @@ fill-rule="evenodd" clip-rule="evenodd"
       <!-- 内层固定 380px 宽，父层 width 过渡期间不会挤压内容 -->
       <div class="w-[380px] h-full flex flex-col">
         <!-- Header -->
-        <div class="px-5 py-4 border-b border-border flex items-start justify-between gap-3">
+        <div class="px-5 py-4 border-b border-border/60 flex items-start justify-between gap-3">
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-1.5">
               <span
                 v-if="publishLoading"
-                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent text-foreground text-[11px] font-medium">
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-medium">
                 <span class="size-1.5 rounded-full bg-primary animate-pulse"></span>
                 部署中
               </span>
               <span
                 v-else-if="deployOutcome === 'success'"
-                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--success-soft)] text-foreground text-[11px] font-medium">
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success/10 text-success text-[11px] font-medium">
                 <span class="size-1.5 rounded-full bg-success"></span>
                 部署完成
               </span>
               <span
                 v-else-if="deployOutcome === 'failed'"
-                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--destructive-soft)] text-foreground text-[11px] font-medium">
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-destructive/10 text-destructive text-[11px] font-medium">
                 <span class="size-1.5 rounded-full bg-destructive"></span>
                 部署失败
               </span>
               <span
                 v-else
                 class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] font-medium">
-                <span class="size-1.5 rounded-full bg-muted-foreground opacity-50"></span>
+                <span class="size-1.5 rounded-full bg-muted-foreground/40"></span>
                 已取消
               </span>
             </div>
@@ -175,14 +175,14 @@ fill-rule="evenodd" clip-rule="evenodd"
             </div>
           </div>
           <button
-            class="size-7 flex-shrink-0 grid place-items-center rounded-full text-muted-foreground hover:text-primary hover:bg-accent transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="size-7 flex-shrink-0 grid place-items-center rounded-full text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             @click="deployPanelVisible = false">
             <XMarkIcon class="size-4" />
           </button>
         </div>
 
         <!-- 进度条：只有日志里解析到数字才显示 -->
-        <div v-if="deployProgress.total > 0" class="px-5 py-3 border-b border-border">
+        <div v-if="deployProgress.total > 0" class="px-5 py-3 border-b border-border/60">
           <div class="flex items-center justify-between text-[11px] text-muted-foreground mb-2">
             <span>{{ deployProgress.label }}</span>
             <span class="font-mono tabular-nums">{{ deployProgress.done }} / {{ deployProgress.total }}</span>
@@ -218,19 +218,19 @@ fill-rule="evenodd" clip-rule="evenodd"
         </div>
 
         <!-- Footer -->
-        <div class="px-4 py-3 border-t border-border bg-muted flex items-center justify-between gap-2">
+        <div class="px-4 py-3 border-t border-border/60 bg-muted/30 flex items-center justify-between gap-2">
           <span class="text-[10px] text-muted-foreground font-mono tabular-nums">
             {{ deployLogs.length }} 行
           </span>
           <div class="flex items-center gap-1">
             <button
-              class="h-7 px-3 text-[11px] rounded-full text-muted-foreground hover:text-primary hover:bg-accent transition-colors cursor-pointer"
+              class="h-7 px-3 text-[11px] rounded-full text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors cursor-pointer"
               @click="copyDeployLogs">
               复制日志
             </button>
             <button
               v-if="!publishLoading && deployLogs.length > 0"
-              class="h-7 px-3 text-[11px] rounded-full text-muted-foreground hover:text-primary hover:bg-accent transition-colors cursor-pointer"
+              class="h-7 px-3 text-[11px] rounded-full text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors cursor-pointer"
               @click="clearDeployLogs">
               清空
             </button>
@@ -245,7 +245,7 @@ fill-rule="evenodd" clip-rule="evenodd"
         <DialogTitle class="sr-only">{{ t('update.title') }}</DialogTitle>
 
         <!-- Hero -->
-        <div class="relative px-6 pt-8 pb-5 bg-[var(--primary-soft)]">
+        <div class="relative px-6 pt-8 pb-5 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent">
           <div class="flex items-start gap-4">
             <img
               src="@/assets/logo-pro.png" alt="Gridea Pro"
@@ -255,11 +255,11 @@ fill-rule="evenodd" clip-rule="evenodd"
                 {{ t('update.title') }}
               </h2>
               <div class="inline-flex items-center gap-1.5">
-                <span class="inline-flex items-center justify-center h-4 px-2 rounded-full bg-muted text-[10px] text-muted-foreground border border-border font-mono">
+                <span class="inline-flex items-center justify-center h-4 px-2 rounded-full bg-muted/60 text-[10px] text-muted-foreground border border-border/60 font-mono">
                   v{{ currentVersion }}
                 </span>
                 <ArrowRightIcon class="size-3 text-muted-foreground" />
-                <span class="inline-flex items-center justify-center h-4 px-2 rounded-full bg-accent text-[10px] text-foreground border border-[color:var(--primary-border)] font-mono">
+                <span class="inline-flex items-center justify-center h-4 px-2 rounded-full bg-primary/10 text-[10px] text-primary/80 border border-primary/20 font-mono">
                   v{{ newVersion }}
                 </span>
               </div>
@@ -268,14 +268,14 @@ fill-rule="evenodd" clip-rule="evenodd"
         </div>
 
         <!-- Release notes -->
-        <div class="px-8 py-5 max-h-[320px] overflow-y-auto border-t border-border">
-          <div class="release-notes text-xs text-foreground leading-relaxed" v-html="updateContent"></div>
+        <div class="px-8 py-5 max-h-[320px] overflow-y-auto border-t border-border/60">
+          <div class="release-notes text-xs text-foreground/90 leading-relaxed" v-html="updateContent"></div>
         </div>
 
         <!-- Progress (downloading / ready / error) -->
         <div
           v-if="updateState !== 'idle'"
-          class="px-6 pt-3 pb-1 border-t border-border">
+          class="px-6 pt-3 pb-1 border-t border-border/60">
           <div v-if="updateState === 'downloading'" class="space-y-1.5">
             <div class="flex items-center justify-between text-[11px] text-muted-foreground font-mono">
               <span>{{ formatBytes(downloadReceived) }} / {{ formatBytes(downloadTotal) }}</span>
@@ -301,11 +301,11 @@ fill-rule="evenodd" clip-rule="evenodd"
         </div>
 
         <!-- Footer -->
-        <div class="px-6 py-4 border-t border-border bg-muted flex items-center justify-between gap-3">
+        <div class="px-6 py-4 border-t border-border/60 bg-muted/30 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <button
               :title="t('update.viewOnGithub')"
-              class="size-7 grid place-items-center rounded-full text-muted-foreground hover:text-primary hover:bg-accent transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              class="size-7 grid place-items-center rounded-full text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
               @click="openInBrowser('https://github.com/Gridea-Pro/gridea-pro/releases')">
               <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 fill-current">
                 <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.335 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
@@ -323,13 +323,13 @@ fill-rule="evenodd" clip-rule="evenodd"
             <template v-if="updateState === 'idle'">
               <Button
                 variant="outline"
-                class="w-20 h-8 text-xs justify-center rounded-full border border-[color:var(--primary-border)] text-primary-text hover:bg-accent hover:text-primary cursor-pointer"
+                class="w-20 h-8 text-xs justify-center rounded-full border border-primary/20 text-primary/80 hover:bg-primary/5 hover:text-primary cursor-pointer"
                 @click="updateModalVisible = false">
                 {{ t('update.later') }}
               </Button>
               <Button
                 variant="default"
-                class="w-24 h-8 text-xs justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary cursor-pointer"
+                class="w-24 h-8 text-xs justify-center rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
                 @click="startUpdate">
                 {{ t('update.install') }}
               </Button>
@@ -338,7 +338,7 @@ fill-rule="evenodd" clip-rule="evenodd"
             <template v-else-if="updateState === 'downloading'">
               <Button
                 variant="outline"
-                class="w-20 h-8 text-xs justify-center rounded-full border border-[color:var(--primary-border)] text-primary-text hover:bg-accent hover:text-primary cursor-pointer"
+                class="w-20 h-8 text-xs justify-center rounded-full border border-primary/20 text-primary/80 hover:bg-primary/5 hover:text-primary cursor-pointer"
                 @click="cancelUpdate">
                 {{ t('common.cancel') }}
               </Button>
@@ -347,13 +347,13 @@ fill-rule="evenodd" clip-rule="evenodd"
             <template v-else-if="updateState === 'ready'">
               <Button
                 variant="outline"
-                class="w-20 h-8 text-xs justify-center rounded-full border border-[color:var(--primary-border)] text-primary-text hover:bg-accent hover:text-primary cursor-pointer"
+                class="w-20 h-8 text-xs justify-center rounded-full border border-primary/20 text-primary/80 hover:bg-primary/5 hover:text-primary cursor-pointer"
                 @click="updateModalVisible = false">
                 {{ t('update.later') }}
               </Button>
               <Button
                 variant="default"
-                class="w-24 h-8 text-xs justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary cursor-pointer"
+                class="w-24 h-8 text-xs justify-center rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
                 @click="applyUpdate">
                 {{ t('update.restart') }}
               </Button>
@@ -362,13 +362,13 @@ fill-rule="evenodd" clip-rule="evenodd"
             <template v-else-if="updateState === 'error'">
               <Button
                 variant="outline"
-                class="w-20 h-8 text-xs justify-center rounded-full border border-[color:var(--primary-border)] text-primary-text hover:bg-accent hover:text-primary cursor-pointer"
+                class="w-20 h-8 text-xs justify-center rounded-full border border-primary/20 text-primary/80 hover:bg-primary/5 hover:text-primary cursor-pointer"
                 @click="updateModalVisible = false">
                 {{ t('update.later') }}
               </Button>
               <Button
                 variant="default"
-                class="w-24 h-8 text-xs justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary cursor-pointer"
+                class="w-24 h-8 text-xs justify-center rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
                 @click="startUpdate">
                 {{ t('update.retry') }}
               </Button>
@@ -1108,11 +1108,11 @@ onMounted(async () => {
 }
 
 .update-dialog :deep(*)::-webkit-scrollbar-thumb {
-  background: var(--primary-border);
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
   border-radius: 3px;
 }
 
 .update-dialog :deep(*)::-webkit-scrollbar-thumb:hover {
-  background: var(--primary-strong);
+  background: color-mix(in srgb, var(--primary) 40%, transparent);
 }
 </style>

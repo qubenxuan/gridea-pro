@@ -8,11 +8,11 @@
             <div class="flex-1 overflow-y-auto px-6 py-6 space-y-6">
                 <div class="space-y-4">
                     <div>
-                        <Label class="mb-1.5 block">{{ t('link.name') }} <span class="text-[var(--destructive-strong)]">*</span></Label>
+                        <Label class="mb-1.5 block">{{ t('link.name') }} <span class="text-destructive">*</span></Label>
                         <Input :model-value="form.name" @input="$emit('name-change', $event)" />
                     </div>
                     <div>
-                        <Label class="mb-1.5 block">{{ t('link.url') }} <span class="text-[var(--destructive-strong)]">*</span></Label>
+                        <Label class="mb-1.5 block">{{ t('link.url') }} <span class="text-destructive">*</span></Label>
                         <Input
 :model-value="form.url" placeholder="https://example.com"
                             @input="$emit('url-change', $event)" />
@@ -32,11 +32,11 @@
             <SheetFooter class="flex-shrink-0 px-6 py-4 border-t gap-3">
                 <Button
 variant="outline"
-                    class="w-18 h-8 text-xs justify-center rounded-full border border-[var(--primary-border)] text-[var(--primary-strong)] hover:bg-[var(--primary-soft)] cursor-pointer"
+                    class="w-18 h-8 text-xs justify-center rounded-full border border-primary/20 text-primary/80 hover:bg-primary/5 hover:text-primary cursor-pointer"
                     @click="$emit('close')">{{ t('common.cancel') }}</Button>
                 <Button
 variant="default"
-                    class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-primary-foreground hover:bg-[var(--primary-solid-hover)] cursor-pointer"
+                    class="w-18 h-8 text-xs justify-center rounded-full bg-primary text-background hover:bg-primary/90 cursor-pointer"
                     :disabled="!canSubmit" @click="$emit('save')">{{ t('common.save') }}</Button>
             </SheetFooter>
         </SheetContent>
