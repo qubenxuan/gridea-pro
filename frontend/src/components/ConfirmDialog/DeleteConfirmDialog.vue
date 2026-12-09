@@ -2,18 +2,18 @@
   <Dialog :open="open" @update:open="$emit('update:open', $event)">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle class="text-lg font-bold text-[var(--destructive-strong)]">{{ title || t('common.warning') }}</DialogTitle>
+        <DialogTitle class="text-lg font-bold text-destructive">{{ title || t('common.warning') }}</DialogTitle>
       </DialogHeader>
-      <div class="flex items-center gap-3 text-[var(--destructive-strong)]">
+      <div class="flex items-center gap-3 text-destructive">
         <ExclamationTriangleIcon class="size-5" />
         <p class="text-sm text-foreground">{{ content || t('common.deleteWarning') }}</p>
         <!-- // TODO: Check i18n key -->
       </div>
       <DialogFooter>
         <Button
-variant="outline" class="border border-[var(--primary-border)] hover:bg-[var(--primary-soft)] cursor-pointer"
+variant="outline" class="border border-primary/10 hover:bg-primary/10 cursor-pointer"
           @click="handleCancel">{{ cancelText || t('common.cancel') }}</Button>
-        <Button variant="destructive" class="hover:bg-[var(--destructive-strong)] cursor-pointer" @click="handleConfirm">{{ confirmText
+        <Button variant="destructive" class="hover:bg-destructive cursor-pointer" @click="handleConfirm">{{ confirmText
           || t('common.delete') }}</Button>
       </DialogFooter>
     </DialogContent>
