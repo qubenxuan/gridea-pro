@@ -11,3 +11,9 @@ execFileSync(process.execPath, ['scripts/patch-safari12-monaco.js'], {
   stdio: 'inherit',
   cwd: process.cwd(),
 });
+
+console.log('[wails build] patching CSS colors for old WebKit...');
+execFileSync(process.execPath, ['scripts/patch-legacy-css.cjs'], {
+  stdio: 'inherit',
+  cwd: process.cwd(),
+});

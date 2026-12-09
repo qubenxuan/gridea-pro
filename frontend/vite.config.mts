@@ -46,6 +46,8 @@ export default defineConfig({
     target: ['es2020', 'safari15.4'],
     // Keep runtime feature detection (notably marked's RegExp lookbehind probe).
     minify: false,
+    cssTarget: 'safari15.4',
+    cssMinify: 'lightningcss',
     cssCodeSplit: true,
     sourcemap: false,
     rolldownOptions: {
