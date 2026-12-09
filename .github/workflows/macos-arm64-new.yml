@@ -11,7 +11,7 @@ env:
   BIN_NAME: "Gridea Pro"
   BIN_SLUG: "gridea-pro"
   RELEASE_PREFIX: "Gridea.Pro"
-  VERSION: "v0.0.0-dev"
+  VERSION: "v1.3.1"
 
 permissions:
   contents: read
@@ -73,7 +73,7 @@ jobs:
 
           wails build -platform darwin/arm64 -clean -trimpath -ldflags "${LDFLAGS}"
 
-      - name: Verify Monaco color lookbehind patched in dist
+      - name: Verify legacy lookbehind absent from client bundle
         shell: bash
         run: |
           echo "=== verify frontend/dist ==="
@@ -89,11 +89,11 @@ jobs:
             --include='*.cjs'; then
             echo ""
             echo "ERROR: Monaco color RegExp lookbehind still exists in frontend/dist."
-            echo "The old WebKit compatibility patch did not fully work."
+            echo "The retired Monaco-specific pattern must not reappear in the client."
             exit 1
           fi
 
-          echo "OK: Monaco color RegExp lookbehind has been patched."
+          echo "OK: obsolete Monaco color lookbehind is absent."
 
       - name: Build MCP server
         env:
@@ -158,3 +158,24 @@ jobs:
             build/bin/*.dmg
             build/bin/*.zip
           if-no-files-found: error
+
+  tag-compatible-build:
+    needs: build-macos-arm64
+    if: github.repository == 'qubenxuan/gridea-pro' && github.ref == 'refs/heads/webkit-compat'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create immutable compatibility tag after successful build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" --jq ".[] | select(.ref == \"refs/tags/$VERSION\") | .object.sha")
+          if [[ -n "$EXISTING" ]]; then
+            echo "Tag $VERSION already exists at $EXISTING; preserving it."
+            exit 0
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$VERSION" -f "sha=$GITHUB_SHA"
