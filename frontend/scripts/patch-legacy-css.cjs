@@ -69,7 +69,7 @@ function makeConverter(palette, staticColors) {
   }
   // A transparent mix preserves the nontransparent color's channels;
   // multiply its existing alpha by the color weight.
-  const atom = '(var\\(\\s*--[\\w-]+\\s*\\)|#[0-9a-f]{3,8}|rgba?\\([^()]*\\)|oklch\\([^()]*\\)|white|black)';
+  const atom = '(var\\(\\s*--[\\w-]+\\s*(?:,\\s*(?:#[0-9a-f]{3,8}|white|black|transparent|rgba?\\([^()]*\\)|oklch\\([^()]*\\))\\s*)?\\)|#[0-9a-f]{3,8}|rgba?\\([^()]*\\)|oklch\\([^()]*\\)|white|black)';
   const pct = '(\\d*\\.?\\d+)%';
   const forward = new RegExp('color-mix\\(\\s*in\\s+(?:oklab|oklch|srgb|srgb-linear|lab|lch)\\s*,\\s*'+atom+'(?:\\s+'+pct+')?\\s*,\\s*transparent(?:\\s+'+pct+')?\\s*\\)','gi');
   const reverse = new RegExp('color-mix\\(\\s*in\\s+(?:oklab|oklch|srgb|srgb-linear|lab|lch)\\s*,\\s*transparent(?:\\s+'+pct+')?\\s*,\\s*'+atom+'(?:\\s+'+pct+')?\\s*\\)','gi');
@@ -78,17 +78,18 @@ function makeConverter(palette, staticColors) {
     const q = b == null ? 100-p : Number(b);
     if (p<0 || q<0 || p>100 || q>100 || p+q===0) return match;
     const weight = p/Math.max(100,p+q);
-    const variable = /^var\(\s*(--[\w-]+)\s*\)$/i.exec(color);
+    const variable = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+?)\s*)?\)$/i.exec(color);
     if (!variable) {
       const parsed = parseColor(color);
       return parsed ? rgba(parsed,weight) : match;
     }
     const key = keyFor(variable[1]);
-    if (!key) return match;
+    const fallback = variable[2] ? parseColor(variable[2]) : null;
+    if (!key) return fallback ? rgba(fallback,weight) : match;
     if (!known.has(key)) return rgba(staticColors.get(key),weight);
     const prop = '--legacy-mix-'+key.slice(2)+'-'+String(Number((weight*100).toFixed(6))).replace('.','p');
     needed.set(prop,{key,weight});
-    return 'var('+prop+', '+variable[0]+')';
+    return 'var('+prop+', '+(fallback ? rgba(fallback,weight) : variable[0])+')';
   }
   function convert(value) {
     const next = value.replace(forward,(m,c,a,b)=>replacement(m,c,a,b))
@@ -156,6 +157,8 @@ function selfTest() {
   assert.equal(conv.convert('color-mix(in srgb,transparent 80%,var(--card))'),'var(--legacy-mix-card-20, var(--card))');
   assert.equal(conv.convert('color-mix(in srgb,var(--color-red-500) 25%,transparent)'),'rgba(255,0,0,0.25)');
   assert.equal(conv.convert('color-mix(in srgb,var(--missing) 50%,transparent)'),null);
+  assert.equal(conv.convert('color-mix(in srgb,var(--primary, #d47b4a) 24%,transparent)'), 'var(--legacy-mix-primary-24, rgba(212,123,74,0.24))');
+  assert.equal(conv.convert('color-mix(in srgb,var(--missing, #d47b4a) 24%,transparent)'), 'rgba(212,123,74,0.24)');
   assert.match(conv.paletteCss(),/rgba\(51,138,102,0.1\)/);
   assert.match(conv.paletteCss(),/rgba\(105,183,147,0.1\)/);
   assert.match(conv.paletteCss(),/rgba\(10,20,30,0.1\)/);

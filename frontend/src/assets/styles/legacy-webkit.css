@@ -57,6 +57,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(51,138,102,0.24);
+  --legacy-editor-selection: rgba(51,138,102,0.24);
   --editor-code-bg: #e9eeec;
   --code-keyword: #338a66;
   --bg-table-hover: rgba(28,29,28,0.04);
@@ -93,6 +94,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(105,183,147,0.24);
+  --legacy-editor-selection: rgba(105,183,147,0.24);
   --editor-code-bg: #252726;
   --code-keyword: #69b793;
   --bg-table-hover: rgba(227,229,228,0.04);
@@ -129,6 +131,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(51,138,102,0.24);
+  --legacy-editor-selection: rgba(51,138,102,0.24);
   --editor-code-bg: #d9ece2;
   --code-keyword: #338a66;
   --bg-table-hover: rgba(23,31,27,0.04);
@@ -165,6 +168,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(105,183,147,0.24);
+  --legacy-editor-selection: rgba(105,183,147,0.24);
   --editor-code-bg: #1f2924;
   --code-keyword: #69b793;
   --bg-table-hover: rgba(223,231,227,0.04);
@@ -201,6 +205,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(51,138,102,0.24);
+  --legacy-editor-selection: rgba(51,138,102,0.24);
   --editor-code-bg: #dee9e3;
   --code-keyword: #338a66;
   --bg-table-hover: rgba(26,30,28,0.04);
@@ -237,6 +242,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(105,183,147,0.24);
+  --legacy-editor-selection: rgba(105,183,147,0.24);
   --editor-code-bg: #222825;
   --code-keyword: #69b793;
   --bg-table-hover: rgba(225,230,227,0.04);
@@ -278,6 +284,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(180,81,81,0.24);
+  --legacy-editor-selection: rgba(180,81,81,0.24);
   --editor-code-bg: #f1ebeb;
   --code-keyword: #b45151;
   --bg-table-hover: rgba(30,28,28,0.04);
@@ -314,6 +321,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(228,129,126,0.24);
+  --legacy-editor-selection: rgba(228,129,126,0.24);
   --editor-code-bg: #282625;
   --code-keyword: #e4817e;
   --bg-table-hover: rgba(230,228,228,0.04);
@@ -350,6 +358,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(180,81,81,0.24);
+  --legacy-editor-selection: rgba(180,81,81,0.24);
   --editor-code-bg: #f6e0df;
   --code-keyword: #b45151;
   --bg-table-hover: rgba(35,27,26,0.04);
@@ -386,6 +395,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(228,129,126,0.24);
+  --legacy-editor-selection: rgba(228,129,126,0.24);
   --editor-code-bg: #2e2323;
   --code-keyword: #e4817e;
   --bg-table-hover: rgba(235,226,226,0.04);
@@ -422,6 +432,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(180,81,81,0.24);
+  --legacy-editor-selection: rgba(180,81,81,0.24);
   --editor-code-bg: #f0e3e2;
   --code-keyword: #b45151;
   --bg-table-hover: rgba(32,28,27,0.04);
@@ -458,6 +469,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(228,129,126,0.24);
+  --legacy-editor-selection: rgba(228,129,126,0.24);
   --editor-code-bg: #2b2524;
   --code-keyword: #e4817e;
   --bg-table-hover: rgba(232,227,227,0.04);
@@ -499,6 +511,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(195,114,146,0.24);
+  --legacy-editor-selection: rgba(195,114,146,0.24);
   --editor-code-bg: #f0ebed;
   --code-keyword: #a65778;
   --bg-table-hover: rgba(30,28,29,0.04);
@@ -535,6 +548,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(244,161,193,0.24);
+  --legacy-editor-selection: rgba(244,161,193,0.24);
   --editor-code-bg: #282626;
   --code-keyword: #f4a1c1;
   --bg-table-hover: rgba(230,228,228,0.04);
@@ -571,6 +585,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(195,114,146,0.24);
+  --legacy-editor-selection: rgba(195,114,146,0.24);
   --editor-code-bg: #f4e0e7;
   --code-keyword: #a65778;
   --bg-table-hover: rgba(34,26,29,0.04);
@@ -607,6 +622,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(244,161,193,0.24);
+  --legacy-editor-selection: rgba(244,161,193,0.24);
   --editor-code-bg: #2d2327;
   --code-keyword: #f4a1c1;
   --bg-table-hover: rgba(234,226,229,0.04);
@@ -643,6 +659,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(195,114,146,0.24);
+  --legacy-editor-selection: rgba(195,114,146,0.24);
   --editor-code-bg: #eee3e7;
   --code-keyword: #a65778;
   --bg-table-hover: rgba(32,27,29,0.04);
@@ -679,6 +696,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(244,161,193,0.24);
+  --legacy-editor-selection: rgba(244,161,193,0.24);
   --editor-code-bg: #2b2527;
   --code-keyword: #f4a1c1;
   --bg-table-hover: rgba(232,227,229,0.04);
@@ -720,6 +738,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(212,123,74,0.24);
+  --legacy-editor-selection: rgba(212,123,74,0.24);
   --editor-code-bg: #f0ece9;
   --code-keyword: #b1582b;
   --bg-table-hover: rgba(30,28,28,0.04);
@@ -756,6 +775,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(212,123,74,0.24);
+  --legacy-editor-selection: rgba(212,123,74,0.24);
   --editor-code-bg: #282625;
   --code-keyword: #d47b4a;
   --bg-table-hover: rgba(230,228,227,0.04);
@@ -792,6 +812,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(212,123,74,0.24);
+  --legacy-editor-selection: rgba(212,123,74,0.24);
   --editor-code-bg: #f5e2d9;
   --code-keyword: #b1582b;
   --bg-table-hover: rgba(34,27,24,0.04);
@@ -828,6 +849,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(212,123,74,0.24);
+  --legacy-editor-selection: rgba(212,123,74,0.24);
   --editor-code-bg: #2e2420;
   --code-keyword: #d47b4a;
   --bg-table-hover: rgba(234,227,223,0.04);
@@ -864,6 +886,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(212,123,74,0.24);
+  --legacy-editor-selection: rgba(212,123,74,0.24);
   --editor-code-bg: #efe4df;
   --code-keyword: #b1582b;
   --bg-table-hover: rgba(32,28,26,0.04);
@@ -900,6 +923,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(212,123,74,0.24);
+  --legacy-editor-selection: rgba(212,123,74,0.24);
   --editor-code-bg: #2b2523;
   --code-keyword: #d47b4a;
   --bg-table-hover: rgba(232,227,225,0.04);
@@ -941,6 +965,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(190,157,84,0.24);
+  --legacy-editor-selection: rgba(190,157,84,0.24);
   --editor-code-bg: #efece8;
   --code-keyword: #9a6418;
   --bg-table-hover: rgba(30,29,27,0.04);
@@ -977,6 +1002,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(238,205,135,0.24);
+  --legacy-editor-selection: rgba(238,205,135,0.24);
   --editor-code-bg: #272624;
   --code-keyword: #eecd87;
   --bg-table-hover: rgba(229,228,227,0.04);
@@ -1013,6 +1039,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(190,157,84,0.24);
+  --legacy-editor-selection: rgba(190,157,84,0.24);
   --editor-code-bg: #eee5d5;
   --code-keyword: #9a6418;
   --bg-table-hover: rgba(32,29,22,0.04);
@@ -1049,6 +1076,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(238,205,135,0.24);
+  --legacy-editor-selection: rgba(238,205,135,0.24);
   --editor-code-bg: #2a261d;
   --code-keyword: #eecd87;
   --bg-table-hover: rgba(231,228,222,0.04);
@@ -1085,6 +1113,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(190,157,84,0.24);
+  --legacy-editor-selection: rgba(190,157,84,0.24);
   --editor-code-bg: #eae6dc;
   --code-keyword: #9a6418;
   --bg-table-hover: rgba(31,29,25,0.04);
@@ -1121,6 +1150,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(238,205,135,0.24);
+  --legacy-editor-selection: rgba(238,205,135,0.24);
   --editor-code-bg: #292621;
   --code-keyword: #eecd87;
   --bg-table-hover: rgba(230,228,224,0.04);
@@ -1162,6 +1192,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(41,136,156,0.24);
+  --legacy-editor-selection: rgba(41,136,156,0.24);
   --editor-code-bg: #e9eeef;
   --code-keyword: #29889c;
   --bg-table-hover: rgba(27,29,30,0.04);
@@ -1198,6 +1229,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(99,182,201,0.24);
+  --legacy-editor-selection: rgba(99,182,201,0.24);
   --editor-code-bg: #242728;
   --code-keyword: #63b6c9;
   --bg-table-hover: rgba(227,229,229,0.04);
@@ -1234,6 +1266,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(41,136,156,0.24);
+  --legacy-editor-selection: rgba(41,136,156,0.24);
   --editor-code-bg: #d5ebf0;
   --code-keyword: #29889c;
   --bg-table-hover: rgba(22,31,33,0.04);
@@ -1270,6 +1303,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(99,182,201,0.24);
+  --legacy-editor-selection: rgba(99,182,201,0.24);
   --editor-code-bg: #1d292c;
   --code-keyword: #63b6c9;
   --bg-table-hover: rgba(222,230,232,0.04);
@@ -1306,6 +1340,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(41,136,156,0.24);
+  --legacy-editor-selection: rgba(41,136,156,0.24);
   --editor-code-bg: #dce9ec;
   --code-keyword: #29889c;
   --bg-table-hover: rgba(25,30,31,0.04);
@@ -1342,6 +1377,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(99,182,201,0.24);
+  --legacy-editor-selection: rgba(99,182,201,0.24);
   --editor-code-bg: #212829;
   --code-keyword: #63b6c9;
   --bg-table-hover: rgba(225,229,231,0.04);
@@ -1383,6 +1419,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(61,120,178,0.24);
+  --legacy-editor-selection: rgba(61,120,178,0.24);
   --editor-code-bg: #eaedf1;
   --code-keyword: #3d78b2;
   --bg-table-hover: rgba(28,29,30,0.04);
@@ -1419,6 +1456,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(109,166,224,0.24);
+  --legacy-editor-selection: rgba(109,166,224,0.24);
   --editor-code-bg: #252728;
   --code-keyword: #6da6e0;
   --bg-table-hover: rgba(227,229,230,0.04);
@@ -1455,6 +1493,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(61,120,178,0.24);
+  --legacy-editor-selection: rgba(61,120,178,0.24);
   --editor-code-bg: #dbe8f6;
   --code-keyword: #3d78b2;
   --bg-table-hover: rgba(24,29,35,0.04);
@@ -1491,6 +1530,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(109,166,224,0.24);
+  --legacy-editor-selection: rgba(109,166,224,0.24);
   --editor-code-bg: #20272e;
   --code-keyword: #6da6e0;
   --bg-table-hover: rgba(224,229,235,0.04);
@@ -1527,6 +1567,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(61,120,178,0.24);
+  --legacy-editor-selection: rgba(61,120,178,0.24);
   --editor-code-bg: #dfe7ef;
   --code-keyword: #3d78b2;
   --bg-table-hover: rgba(26,29,32,0.04);
@@ -1563,6 +1604,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(109,166,224,0.24);
+  --legacy-editor-selection: rgba(109,166,224,0.24);
   --editor-code-bg: #23272b;
   --code-keyword: #6da6e0;
   --bg-table-hover: rgba(226,229,232,0.04);
@@ -1604,6 +1646,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(139,57,255,0.24);
+  --legacy-editor-selection: rgba(139,57,255,0.24);
   --editor-code-bg: #edecf0;
   --code-keyword: #8b39ff;
   --bg-table-hover: rgba(29,29,30,0.04);
@@ -1640,6 +1683,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(146,84,222,0.24);
+  --legacy-editor-selection: rgba(146,84,222,0.24);
   --editor-code-bg: #272628;
   --code-keyword: #9254de;
   --bg-table-hover: rgba(229,228,230,0.04);
@@ -1676,6 +1720,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(139,57,255,0.24);
+  --legacy-editor-selection: rgba(139,57,255,0.24);
   --editor-code-bg: #e8e3f4;
   --code-keyword: #8b39ff;
   --bg-table-hover: rgba(30,28,34,0.04);
@@ -1712,6 +1757,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(146,84,222,0.24);
+  --legacy-editor-selection: rgba(146,84,222,0.24);
   --editor-code-bg: #28252e;
   --code-keyword: #9254de;
   --bg-table-hover: rgba(229,227,234,0.04);
@@ -1748,6 +1794,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(139,57,255,0.24);
+  --legacy-editor-selection: rgba(139,57,255,0.24);
   --editor-code-bg: #e7e4ee;
   --code-keyword: #8b39ff;
   --bg-table-hover: rgba(29,28,32,0.04);
@@ -1784,6 +1831,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(146,84,222,0.24);
+  --legacy-editor-selection: rgba(146,84,222,0.24);
   --editor-code-bg: #27252b;
   --code-keyword: #9254de;
   --bg-table-hover: rgba(229,228,232,0.04);
@@ -1825,6 +1873,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(0,0,0,0.24);
+  --legacy-editor-selection: rgba(0,0,0,0.24);
   --editor-code-bg: #ededed;
   --code-keyword: #000000;
   --bg-table-hover: rgba(29,29,29,0.04);
@@ -1861,6 +1910,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(245,245,245,0.24);
+  --legacy-editor-selection: rgba(245,245,245,0.24);
   --editor-code-bg: #262626;
   --code-keyword: #f5f5f5;
   --bg-table-hover: rgba(228,228,228,0.04);
@@ -1897,6 +1947,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(0,0,0,0.24);
+  --legacy-editor-selection: rgba(0,0,0,0.24);
   --editor-code-bg: #e6e6e6;
   --code-keyword: #000000;
   --bg-table-hover: rgba(29,29,29,0.04);
@@ -1933,6 +1984,7 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(245,245,245,0.24);
+  --legacy-editor-selection: rgba(245,245,245,0.24);
   --editor-code-bg: #262626;
   --code-keyword: #f5f5f5;
   --bg-table-hover: rgba(228,228,228,0.04);
@@ -1969,6 +2021,7 @@
   --warning-soft: rgba(187,124,13,0.12);
   --warning-border: rgba(187,124,13,0.25);
   --editor-selection: rgba(0,0,0,0.24);
+  --legacy-editor-selection: rgba(0,0,0,0.24);
   --editor-code-bg: #e6e6e6;
   --code-keyword: #000000;
   --bg-table-hover: rgba(29,29,29,0.04);
@@ -2005,10 +2058,29 @@
   --warning-soft: rgba(232,181,82,0.12);
   --warning-border: rgba(232,181,82,0.25);
   --editor-selection: rgba(245,245,245,0.24);
+  --legacy-editor-selection: rgba(245,245,245,0.24);
   --editor-code-bg: #262626;
   --code-keyword: #f5f5f5;
   --bg-table-hover: rgba(228,228,228,0.04);
 }
 :root[data-surface='glass'] body { background-image: none; }
 ::selection { background: var(--editor-selection); }
+}
+
+/* Old WebKit: editor/theme.css also declares --editor-selection locally.
+   Use an independently inherited token so that local color-mix() declarations
+   cannot hide the native selection or CodeMirror's drawn selection. */
+@supports not (color: color-mix(in srgb, red, transparent)) {
+  :root, .gridea-tiptap {
+    --editor-selection: var(--legacy-editor-selection, rgba(51,138,102,0.24)) !important;
+  }
+  .gridea-tiptap .ProseMirror::selection,
+  .gridea-tiptap .ProseMirror ::selection,
+  .gridea-tiptap .cm-content::selection,
+  .gridea-tiptap .cm-content ::selection {
+    background-color: var(--legacy-editor-selection, rgba(51,138,102,0.24)) !important;
+  }
+  .gridea-tiptap .cm-selectionBackground {
+    background-color: var(--legacy-editor-selection, rgba(51,138,102,0.24)) !important;
+  }
 }
