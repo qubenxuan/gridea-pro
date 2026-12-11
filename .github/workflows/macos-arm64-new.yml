@@ -1,9 +1,14 @@
 name: Build macOS ARM64 (WebKit compatibility)
 
+run-name: Build macOS ARM64 ${{ inputs.version }}
+
 on:
   workflow_dispatch:
-  push:
-    branches: [webkit-compat]
+    inputs:
+      version:
+        description: 'Official version (e.g. v1.3.2); build the selected webkit-compat branch'
+        required: true
+        type: string
 
 env:
   NODE_OPTIONS: "--max-old-space-size=4096"
@@ -11,13 +16,14 @@ env:
   BIN_NAME: "Gridea Pro"
   BIN_SLUG: "gridea-pro"
   RELEASE_PREFIX: "Gridea.Pro"
-  VERSION: "v1.3.1"
+  VERSION: ${{ inputs.version }}
 
 permissions:
   contents: read
 
 jobs:
   build-macos-arm64:
+    if: github.ref == 'refs/heads/webkit-compat'
     runs-on: macos-latest
 
     env:
@@ -31,6 +37,15 @@ jobs:
       VERCEL_CLIENT_SECRET: ${{ secrets.VERCEL_CLIENT_SECRET }}
 
     steps:
+      - name: Validate version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Version must use the official vX.Y.Z format.' >&2
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -153,7 +168,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: macos-build-arm64
+          name: macos-build-arm64-${{ inputs.version }}
           path: |
             build/bin/*.dmg
             build/bin/*.zip
