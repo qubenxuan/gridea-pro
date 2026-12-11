@@ -709,11 +709,15 @@
     },
     "render": {
       "failed": "レンダリングに失敗しました"
+    },
+    "theme": {
+      "staleForm": "このページを開いた後にサイトまたはテーマが切り替わりました。設定を開き直してから保存してください。"
     }
   },
   "editor": {
     "copyHtmlSuccess": "HTML をコピーしました",
     "copyHtmlFailed": "HTML のコピーに失敗しました",
-    "serializeFailed": "コンテンツのシリアライズに失敗しました。直前の正常な内容を保持しています。"
+    "serializeFailed": "コンテンツのシリアライズに失敗しました。直前の正常な内容を保持しています。",
+    "imageInsertFailed": "画像「{name}」の挿入に失敗しました：{reason}"
   }
 }

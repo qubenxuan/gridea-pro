@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 
@@ -27,6 +28,10 @@ type PageRenderer struct {
 
 	// 推荐阅读：每次构建前由 SetRelatedPosts 整体替换，渲染文章时只读
 	related map[string][]template.SimplePostView
+
+	// 精简模式下因网址冲突不渲染的文章与标签，由 PrepareRootPaths 在每次构建前整体替换，渲染时只读
+	skipPosts map[string]bool
+	skipTags  map[string]bool
 
 	// 面向用户的渲染警告。渲染子任务之间是并发的，累积时需要加锁。
 	warnMu   sync.Mutex
@@ -368,9 +373,6 @@ func (r *PageRenderer) RenderPost(ctx context.Context, buildDir string, post dom
 
 	// 创建目录
 	postPath := baseData.ThemeConfig.PostPath
-	if postPath == "" {
-		postPath = DefaultPostPath
-	}
 	postDir := filepath.Join(buildDir, postPath, post.FileName)
 	if err := os.MkdirAll(postDir, 0755); err != nil {
 		return err
@@ -387,13 +389,21 @@ func (r *PageRenderer) RenderPost(ctx context.Context, buildDir string, post dom
 	}
 
 	// 后处理：SEO 注入 + CDN URL 重写
-	postURL := "/" + postPath + "/" + post.FileName + "/"
+	postURL := sectionURL(postPath, post.FileName)
 	html = r.postProcess(html, "post", postURL, &postData.Post, "")
 
 	buf.WriteString(html)
 	indexPath := filepath.Join(postDir, FileIndexHTML)
 	if err := r.manifest.WriteFile(indexPath, buf.Bytes(), 0644); err != nil {
 		return err
+	}
+
+	// 精简模式：旧网址 /post/xxx/ 跳到新网址。名为 page 的文章跳过，/post/page/ 是博客列表的分页目录。
+	if postPath == "" && post.FileName != "page" {
+		oldDir := filepath.Join(buildDir, DefaultPostPath, post.FileName)
+		if err := r.writeRedirect(oldDir, postURL, baseData.ThemeConfig.Domain); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -408,10 +418,7 @@ func (r *PageRenderer) RenderBlog(ctx context.Context, buildDir string, data *te
 		return nil
 	}
 
-	postPath := data.ThemeConfig.PostPath
-	if postPath == "" {
-		postPath = DefaultPostPath
-	}
+	postPath := blogListPath(data.ThemeConfig.PostPath)
 
 	listPosts := getVisiblePosts(data.Posts)
 
@@ -478,9 +485,6 @@ func (r *PageRenderer) RenderTags(ctx context.Context, buildDir string, data *te
 // RenderTagPages 渲染每个标签的文章列表页（支持分页）
 func (r *PageRenderer) RenderTagPages(ctx context.Context, buildDir string, data *template.TemplateData, config domain.ThemeConfig) error {
 	tagPath := config.TagPath
-	if tagPath == "" {
-		tagPath = DefaultTagPath
-	}
 
 	size := pageSize(data.ThemeConfig.PostPageSize, 10)
 
@@ -489,6 +493,9 @@ func (r *PageRenderer) RenderTagPages(ctx context.Context, buildDir string, data
 
 	for _, tag := range data.Tags {
 		tg := tag
+		if r.skipTags[tg.Slug] {
+			continue
+		}
 		g.Go(func() error {
 			select {
 			case <-tagCtx.Done():
@@ -518,9 +525,10 @@ func (r *PageRenderer) RenderTagPages(ctx context.Context, buildDir string, data
 			tagBaseData.SiteTitle = tg.Name + " | " + data.ThemeConfig.SiteName
 
 			tagDir := filepath.Join(buildDir, tagPath, tg.Slug)
+			tagURL := sectionURL(tagPath, tg.Slug)
 			err := r.renderPaginated(tagCtx, paginatedRenderConfig{
 				templateName: "tag",
-				baseURL:      "/" + tagPath + "/" + tg.Slug + "/",
+				baseURL:      tagURL,
 				firstPageDir: tagDir,
 				pageBaseDir:  tagDir,
 				pageSize:     size,
@@ -530,6 +538,14 @@ func (r *PageRenderer) RenderTagPages(ctx context.Context, buildDir string, data
 			})
 			if err != nil {
 				r.logger.Error(fmt.Sprintf("标签 %s 页渲染失败: %v，跳过", tg.Name, err))
+				return nil
+			}
+			// 精简模式：旧网址 /tag/xxx/ 跳到新网址
+			if tagPath == "" {
+				oldDir := filepath.Join(buildDir, DefaultTagPath, tg.Slug)
+				if err := r.writeRedirect(oldDir, tagURL, data.ThemeConfig.Domain); err != nil {
+					r.logger.Error(fmt.Sprintf("标签 %s 旧网址跳转页写入失败: %v", tg.Name, err))
+				}
 			}
 			return nil
 		})
@@ -727,6 +743,13 @@ func summarizeNames(names []string, max int) []string {
 	return append(out, fmt.Sprintf("等 %d 个", len(names)))
 }
 
+// sortPostsByDateDesc 按发布时间倒序原地排序并返回同一切片；同一时间保持原有相对顺序。
+// 调用方须传入自己持有的切片（getVisiblePosts 每次返回新切片）。
+func sortPostsByDateDesc(posts []template.PostView) []template.PostView {
+	sort.SliceStable(posts, func(i, j int) bool { return posts[i].Date.After(posts[j].Date) })
+	return posts
+}
+
 // buildArchivesByYear 将文章列表按年份分组
 func buildArchivesByYear(posts []template.PostView) []template.ArchiveYearView {
 	yearIndex := make(map[int]int)
@@ -747,7 +770,9 @@ func buildArchivesByYear(posts []template.PostView) []template.ArchiveYearView {
 func (r *PageRenderer) RenderArchives(ctx context.Context, buildDir string, data *template.TemplateData) error {
 	archivesPath := DefaultArchivesPath
 
-	listPosts := getVisiblePosts(data.Posts)
+	// 归档是时间线：置顶只影响首页和博客列表页，这里按发布时间重排。
+	// 必须在分页之前排——直接读 posts 的主题（EJS / Jinja2）和读年份分组的主题拿到的是同一份顺序。
+	listPosts := sortPostsByDateDesc(getVisiblePosts(data.Posts))
 
 	// 构建按年份分组的归档数据（供 Go 模板主题使用）
 	archivesData := *data
@@ -787,15 +812,19 @@ func (r *PageRenderer) RenderFriends(ctx context.Context, buildDir string, data 
 	default:
 	}
 
-	html, err := r.renderer.Render("links", data)
-	if err != nil {
-		r.logger.Error(fmt.Sprintf("友链页模板不存在或渲染失败: %v，跳过", err))
-		return nil
-	}
-
 	linkPath := data.ThemeConfig.LinkPath
 	if linkPath == "" {
 		linkPath = DefaultLinksPath
+	}
+	if !r.hasTemplate(data.ThemeConfig.ThemeName, "links") {
+		r.warnMissingPageTemplate(data, "友链", linkPath)
+		return nil
+	}
+
+	html, err := r.renderer.Render("links", data)
+	if err != nil {
+		r.addWarning("友链页渲染失败，已跳过：%v", err)
+		return nil
 	}
 	html = r.postProcess(html, "links", "/"+linkPath+"/", nil, linksPageDesc(data))
 
@@ -821,15 +850,19 @@ func (r *PageRenderer) RenderMemos(ctx context.Context, buildDir string, data *t
 	default:
 	}
 
-	html, err := r.renderer.Render("memos", data)
-	if err != nil {
-		r.logger.Error(fmt.Sprintf("闪念页模板不存在或渲染失败: %v，跳过", err))
-		return nil
-	}
-
 	memosPath := data.ThemeConfig.MemosPath
 	if memosPath == "" {
 		memosPath = DefaultMemosPath
+	}
+	if !r.hasTemplate(data.ThemeConfig.ThemeName, "memos") {
+		r.warnMissingPageTemplate(data, "闪念", memosPath)
+		return nil
+	}
+
+	html, err := r.renderer.Render("memos", data)
+	if err != nil {
+		r.addWarning("闪念页渲染失败，已跳过：%v", err)
+		return nil
 	}
 	html = r.postProcess(html, "memos", "/"+memosPath+"/", nil, memosPageDesc(data))
 

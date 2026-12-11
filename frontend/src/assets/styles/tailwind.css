@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./legacy-webkit.css";
 @import "./code-highlight.css";
 
 /* dark: variant 走 class 门控，与 themeStore 的 .dark 一致。

@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"sync"
 	"time"
+
+	"gridea-pro/backend/internal/repository"
 )
 
 type ScaffoldService struct {
@@ -64,7 +66,7 @@ func saveManifest(manifestPath string, m *scaffoldManifest) error {
 //     disk also get missing files topped up, so template files added by a new app
 //     version reach existing sites — existing files are never overwritten.
 //   - Config & static files: always checked, re-created if missing (skip if exists)
-//   - output/ directory & config.json sourceFolder: patched on every startup
+//   - output/ directory: ensured on every startup
 func (s *ScaffoldService) InitSite(appDir string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -156,7 +158,13 @@ func (s *ScaffoldService) InitSite(appDir string) error {
 		}
 	}
 
-	// 6. Scaffold config files, static files, images (always, skip if exists)
+	// 6. 升级前的站点只有 config/config.json：先把它转成 theme_setting.json，再补默认文件。
+	//    顺序不能反，否则默认的 theme_setting.json 先补上，读取时会优先读它，老设置就被默认值盖住了。
+	if err := repository.EnsureThemeSettingFile(appDir); err != nil {
+		return fmt.Errorf("迁移主题设置失败: %w", err)
+	}
+
+	// 7. Scaffold config files, static files, images (always, skip if exists)
 	// These are essential for app functionality — re-created if user accidentally deleted them
 	alwaysCopyDirs := []string{"config", "static", "images", "post-images"}
 	for _, dir := range alwaysCopyDirs {
@@ -178,23 +186,11 @@ func (s *ScaffoldService) InitSite(appDir string) error {
 		}
 	}
 
-	// 7. Save manifest
+	// 8. Save manifest
 	_ = saveManifest(manifestPath, manifest)
 
-	// 8. Always ensure output directory exists
+	// 9. Always ensure output directory exists
 	_ = os.MkdirAll(filepath.Join(appDir, "output"), 0755)
-
-	// 9. Always patch config.json with current sourceFolder
-	configPath := filepath.Join(appDir, "config", "config.json")
-	if content, err := os.ReadFile(configPath); err == nil {
-		var config map[string]interface{}
-		if err := json.Unmarshal(content, &config); err == nil {
-			config["sourceFolder"] = appDir
-			if data, err := json.MarshalIndent(config, "", "  "); err == nil {
-				_ = os.WriteFile(configPath, data, 0644)
-			}
-		}
-	}
 
 	// 10. Clean up legacy marker file
 	_ = os.Remove(filepath.Join(appDir, ".initialized"))

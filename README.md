@@ -28,6 +28,17 @@
 
 ---
 
+> [!NOTE]
+> **macOS 12.5 / 旧版 WebKit 兼容分支（非官方构建）**
+>
+> 本 Fork 仅适配 Gridea Pro 的本地桌面客户端，已在 macOS 12.5（Apple Silicon）完成实机回归测试（稳定基准 `82309c4`）。博客主题、静态网页生成与发布逻辑保持官方源码。感谢 [Gridea Pro 上游项目](https://github.com/Gridea-Pro/gridea-pro) 及其贡献者。
+>
+> - **下载**：[兼容版 macOS ARM64 构建](https://github.com/qubenxuan/gridea-pro/actions/workflows/macos-arm64-new.yml) → 选择成功的运行 → Artifacts → `macos-build-arm64`（内含 DMG 和 ZIP）。这是 Fork 构建，不是官方安装包。
+> - **版本**：沿用官方发布版本号 `v1.3.1`；当前源码基于上游 `93e5682`（官方 v1.3.1 标签之后 7 个提交），并非官方 v1.3.1 的逐字节复刻。安装包使用同一版本号，Tag 在成功构建后创建且不覆盖已有 Tag。
+> - **兼容实现**：`frontend/vite.config.mts` 保留必要的 JS 构建兼容设置；`frontend/scripts/patch-legacy-css.cjs` 和 `frontend/src/assets/styles/legacy-webkit.css` 统一处理客户端颜色及选区高亮；`frontend/scripts/build-legacy-webkit.cjs` 为 Wails 构建入口。不修改 Vue 业务组件。
+> - **构建**：在 `webkit-compat` 分支提交后自动构建，也可在 Actions 手动运行。开发环境需要上游要求的 Go / Node.js 24 和 Wails v2.17.1；本地在 macOS 上运行 `wails build -platform darwin/arm64`，DMG/ZIP 打包由 Actions 负责。
+> - **同步上游**：保持 Fork 的 `main` 与官方 `main` 一致，将其合并进 `webkit-compat`，核对官方最新发布版本并更新工作流的 `VERSION`，构建后检查侧栏、编辑器选区、日历、表单及主题切换。旧版 WebKit 的其他未覆盖特性仍可能需要补丁。请避免用官方更新包覆盖兼容版。
+
 **Gridea Pro** 是一款开源、免费、跨平台的桌面端静态博客写作客户端，支持 macOS、Windows 与 Linux。它由 [Eliauk](https://are.ink/)（GitHub：[@Tespera](https://github.com/Tespera)）创建并主导维护，社区贡献者共同参与。Gridea Pro 基于 Go、Wails 与 Vue 3 从零重写了自 2022 年起停止维护的开源博客客户端 [Gridea](https://github.com/getgridea/gridea)（原作者 [EryouHao](https://github.com/EryouHao)），兼容 Gridea 的站点数据与主题，以 GPL-3.0 协议开源。
 
 > [!NOTE]

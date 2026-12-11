@@ -1,0 +1,269 @@
+name: Build macOS ARM64 (WebKit compatibility)
+
+run-name: Build macOS ARM64 ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Official version (e.g. v1.3.2); build the selected webkit-compat branch'
+        required: true
+        type: string
+      publish_release:
+        description: 'Publish a GitHub Release with DMG and ZIP after successful build'
+        required: true
+        default: false
+        type: boolean
+
+concurrency:
+  group: webkit-compat-${{ inputs.version }}
+  cancel-in-progress: false
+
+env:
+  NODE_OPTIONS: "--max-old-space-size=4096"
+  APP_NAME: "Gridea Pro"
+  BIN_NAME: "Gridea Pro"
+  BIN_SLUG: "gridea-pro"
+  RELEASE_PREFIX: "Gridea.Pro"
+  VERSION: ${{ inputs.version }}
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos-arm64:
+    if: github.ref == 'refs/heads/webkit-compat'
+    runs-on: macos-latest
+
+    env:
+      GH_OAUTH_CLIENT_ID: ${{ secrets.GH_OAUTH_CLIENT_ID }}
+      GH_OAUTH_CLIENT_SECRET: ${{ secrets.GH_OAUTH_CLIENT_SECRET }}
+      GITEE_CLIENT_ID: ${{ secrets.GITEE_CLIENT_ID }}
+      GITEE_CLIENT_SECRET: ${{ secrets.GITEE_CLIENT_SECRET }}
+      NETLIFY_CLIENT_ID: ${{ secrets.NETLIFY_CLIENT_ID }}
+      NETLIFY_CLIENT_SECRET: ${{ secrets.NETLIFY_CLIENT_SECRET }}
+      VERCEL_CLIENT_ID: ${{ secrets.VERCEL_CLIENT_ID }}
+      VERCEL_CLIENT_SECRET: ${{ secrets.VERCEL_CLIENT_SECRET }}
+
+    steps:
+      - name: Validate version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Version must use the official vX.Y.Z format.' >&2
+            exit 1
+          fi
+
+      - name: Check existing version tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" --jq ".[] | select(.ref == \"refs/tags/$VERSION\") | .object.sha")
+          if [[ -n "$EXISTING" ]]; then
+            TARGET=$(gh api "repos/$GITHUB_REPOSITORY/commits/$VERSION" --jq '.sha')
+            if [[ "$TARGET" != "$GITHUB_SHA" ]]; then
+              echo "Tag $VERSION belongs to $TARGET, not $GITHUB_SHA. Refusing to build under an existing version." >&2
+              exit 1
+            fi
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: "go.mod"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+
+      - name: Patch wails.json productVersion
+        shell: bash
+        run: |
+          VER="${VERSION#v}"
+          node -e "
+            const fs = require('fs');
+            const j = JSON.parse(fs.readFileSync('wails.json', 'utf8'));
+            j.info.productVersion = '$VER';
+            fs.writeFileSync('wails.json', JSON.stringify(j, null, 4) + '\n');
+            console.log('wails.json productVersion -> $VER');
+          "
+
+      - name: Build macOS arm64
+        shell: bash
+        run: |
+          LDFLAGS="-X main.Version=${VERSION#v}"
+          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.githubClientID=${GH_OAUTH_CLIENT_ID}"
+          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.githubClientSecret=${GH_OAUTH_CLIENT_SECRET}"
+          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.giteeClientID=${GITEE_CLIENT_ID}"
+          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.giteeClientSecret=${GITEE_CLIENT_SECRET}"
+          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.netlifyClientID=${NETLIFY_CLIENT_ID}"
+          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.netlifyClientSecret=${NETLIFY_CLIENT_SECRET}"
+          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.vercelClientID=${VERCEL_CLIENT_ID}"
+          LDFLAGS="${LDFLAGS} -X gridea-pro/backend/internal/service/oauth.vercelClientSecret=${VERCEL_CLIENT_SECRET}"
+
+          wails build -platform darwin/arm64 -clean -trimpath -ldflags "${LDFLAGS}"
+
+      - name: Verify legacy lookbehind absent from client bundle
+        shell: bash
+        run: |
+          echo "=== verify frontend/dist ==="
+
+          if [ ! -d frontend/dist ]; then
+            echo "frontend/dist not found"
+            exit 1
+          fi
+
+          if grep -RInF "(?<=['\"\\s])" frontend/dist \
+            --include='*.js' \
+            --include='*.mjs' \
+            --include='*.cjs'; then
+            echo ""
+            echo "ERROR: Monaco color RegExp lookbehind still exists in frontend/dist."
+            echo "The retired Monaco-specific pattern must not reappear in the client."
+            exit 1
+          fi
+
+          echo "OK: obsolete Monaco color lookbehind is absent."
+
+      - name: Build MCP server
+        env:
+          GOOS: darwin
+          GOARCH: arm64
+          CGO_ENABLED: 1
+        run: |
+          go build -ldflags="-s -w -X main.Version=${VERSION}" \
+            -o "build/bin/${BIN_NAME}.app/Contents/MacOS/${BIN_SLUG}-mcp" \
+            ./backend/cmd/mcp
+
+      - name: Install create-dmg + librsvg
+        run: brew install create-dmg librsvg
+
+      - name: Generate DMG background
+        run: bash build/darwin/dmg/create-background.sh build/bin/dmg-background.tiff
+
+      - name: Create DMG
+        shell: bash
+        run: |
+          cd build/bin
+
+          rm -rf dmg-src
+          mkdir -p dmg-src
+          cp -R "${BIN_NAME}.app" dmg-src/
+
+          OUTPUT="${RELEASE_PREFIX}_${VERSION}_macos_arm64.dmg"
+          rm -f "$OUTPUT"
+
+          create-dmg \
+            --volname "${APP_NAME}" \
+            --background "dmg-background.tiff" \
+            --window-pos 200 120 \
+            --window-size 600 400 \
+            --icon-size 110 \
+            --text-size 13 \
+            --icon "${BIN_NAME}.app" 150 240 \
+            --hide-extension "${BIN_NAME}.app" \
+            --app-drop-link 450 240 \
+            --no-internet-enable \
+            "$OUTPUT" \
+            dmg-src/
+
+          rm -rf dmg-src dmg-background.tiff
+
+      - name: Create ZIP
+        shell: bash
+        run: |
+          cd build/bin
+          OUTPUT="${RELEASE_PREFIX}_${VERSION}_macos_arm64.zip"
+          rm -f "$OUTPUT"
+
+          ditto -c -k --sequesterRsrc --keepParent \
+            "${BIN_NAME}.app" "$OUTPUT"
+
+          ls -lh "$OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-build-arm64-${{ inputs.version }}
+          path: |
+            build/bin/${{ env.RELEASE_PREFIX }}_${{ env.VERSION }}_macos_arm64.dmg
+            build/bin/${{ env.RELEASE_PREFIX }}_${{ env.VERSION }}_macos_arm64.zip
+          if-no-files-found: error
+
+  tag-compatible-build:
+    needs: build-macos-arm64
+    if: github.repository == 'qubenxuan/gridea-pro' && github.ref == 'refs/heads/webkit-compat'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create immutable compatibility tag after successful build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" --jq ".[] | select(.ref == \"refs/tags/$VERSION\") | .object.sha")
+          if [[ -n "$EXISTING" ]]; then
+            TARGET=$(gh api "repos/$GITHUB_REPOSITORY/commits/$VERSION" --jq '.sha')
+            if [[ "$TARGET" != "$GITHUB_SHA" ]]; then
+              echo "Tag $VERSION points to a different commit; refusing to change it." >&2
+              exit 1
+            fi
+            echo "Tag $VERSION already points to this commit."
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$VERSION" -f "sha=$GITHUB_SHA"
+          fi
+
+  publish-release:
+    needs: tag-compatible-build
+    if: inputs.publish_release && github.repository == 'qubenxuan/gridea-pro' && github.ref == 'refs/heads/webkit-compat'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-build-arm64-${{ inputs.version }}
+          path: release-assets
+
+      - name: Publish compatibility release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TARGET=$(gh api "repos/$GITHUB_REPOSITORY/commits/$VERSION" --jq '.sha')
+          [[ "$TARGET" == "$GITHUB_SHA" ]] || { echo "Tag does not match build commit." >&2; exit 1; }
+          DMG="release-assets/${RELEASE_PREFIX}_${VERSION}_macos_arm64.dmg"
+          ZIP="release-assets/${RELEASE_PREFIX}_${VERSION}_macos_arm64.zip"
+          test -s "$DMG"
+          test -s "$ZIP"
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists; refusing to overwrite published assets." >&2
+            exit 1
+          fi
+          cat > release-notes.md <<EOF
+          Unofficial Gridea Pro ${VERSION} compatibility build for macOS Apple Silicon (ARM64).
+
+          Includes the legacy WebKit compatibility patches. Actual compatibility depends on the macOS/WebKit version; this build has not been certified by upstream.
+
+          - DMG: installation package
+          - ZIP: compressed application bundle
+          - Build commit: ${GITHUB_SHA}
+          - Upstream: https://github.com/Gridea-Pro/gridea-pro
+          EOF
+          gh release create "$VERSION" "$DMG" "$ZIP" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "Gridea Pro $VERSION (macOS ARM64 WebKit compatibility)" \
+            --notes-file release-notes.md

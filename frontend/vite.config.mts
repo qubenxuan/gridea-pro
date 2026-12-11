@@ -5,6 +5,17 @@ import { resolve } from 'path'
 
 export default defineConfig({
   plugins: [
+    {
+      name: 'legacy-webkit-marked-probe',
+      enforce: 'pre',
+      transform(code, id) {
+        if (!/[\\/]node_modules[\\/]marked[\\/]/.test(id)) return
+        // Do not let a constant-folding optimizer turn the runtime probe into true.
+        const patched = code.replace(/new RegExp\((['"])\(\?<=1\)\(\?<!1\)\1\)/g,
+          'new RegExp(globalThis.String("(?<=1)(?<!1)"))')
+        if (patched !== code) return { code: patched, map: null }
+      },
+    },
     tailwindcss(),
     vue({
       script: {
@@ -32,7 +43,11 @@ export default defineConfig({
     strictPort: true,
   },
   build: {
-    target: 'es2020',
+    target: ['es2020', 'safari15.4'],
+    // Keep runtime feature detection (notably marked's RegExp lookbehind probe).
+    minify: false,
+    cssTarget: 'safari15.4',
+    cssMinify: 'lightningcss',
     cssCodeSplit: true,
     sourcemap: false,
     rolldownOptions: {
