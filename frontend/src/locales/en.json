@@ -720,6 +720,9 @@
       "copyDiagnostics": "Copy diagnostics",
       "copied": "Copied",
       "details": "Details"
+    },
+    "theme": {
+      "staleForm": "The site or theme has changed since this page was opened. Reopen the settings and save again."
     }
   },
   "editor": {
@@ -936,6 +939,7 @@
     ],
     "copyHtmlSuccess": "HTML copied",
     "copyHtmlFailed": "Failed to copy HTML",
-    "serializeFailed": "Failed to serialize content; kept the last good version. Please review your recent edits."
+    "serializeFailed": "Failed to serialize content; kept the last good version. Please review your recent edits.",
+    "imageInsertFailed": "Failed to insert image \"{name}\": {reason}"
   }
 }

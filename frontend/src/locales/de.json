@@ -709,11 +709,15 @@
     },
     "render": {
       "failed": "Rendering fehlgeschlagen"
+    },
+    "theme": {
+      "staleForm": "Website oder Theme wurde seit dem Öffnen dieser Seite gewechselt. Bitte Einstellungen neu öffnen und erneut speichern."
     }
   },
   "editor": {
     "copyHtmlSuccess": "HTML kopiert",
     "copyHtmlFailed": "HTML konnte nicht kopiert werden",
-    "serializeFailed": "Inhalt konnte nicht serialisiert werden; letzte gültige Version beibehalten."
+    "serializeFailed": "Inhalt konnte nicht serialisiert werden; letzte gültige Version beibehalten.",
+    "imageInsertFailed": "Bild „{name}\" konnte nicht eingefügt werden: {reason}"
   }
 }

@@ -709,11 +709,15 @@
     },
     "render": {
       "failed": "렌더링 실패"
+    },
+    "theme": {
+      "staleForm": "이 페이지를 연 후 사이트 또는 테마가 변경되었습니다. 설정을 다시 연 뒤 저장하세요."
     }
   },
   "editor": {
     "copyHtmlSuccess": "HTML 복사됨",
     "copyHtmlFailed": "HTML 복사 실패",
-    "serializeFailed": "콘텐츠 직렬화에 실패하여 마지막 정상 내용을 유지했습니다."
+    "serializeFailed": "콘텐츠 직렬화에 실패하여 마지막 정상 내용을 유지했습니다.",
+    "imageInsertFailed": "이미지 \"{name}\"을(를) 삽입하지 못했습니다: {reason}"
   }
 }

@@ -52,8 +52,15 @@ type ThemeConfig struct {
 	//
 	// 兼容性：老配置文件没有这个字段，UnmarshalJSON 会把它默认成 true，
 	// 升级后不需要用户重新打开开关。
-	KatexEnabled bool                   `json:"katexEnabled"`
+	KatexEnabled bool `json:"katexEnabled"`
+
+	// CustomConfig 当前主题的自定义设置。界面、MCP、渲染引擎都只读写这一份。
+	// 存盘时它就是 ThemeCustomConfigs[ThemeName]，以它为准（见 MarshalThemeConfigFile）。
 	CustomConfig map[string]interface{} `json:"customConfig,omitempty"`
+
+	// ThemeCustomConfigs 各主题的自定义设置（主题目录名 → 设置），对应配置文件的主题自定义配置区。
+	// 只在服务层换主题时使用，不经 JSON 下发给前端，前端始终只看到当前主题的 CustomConfig。
+	ThemeCustomConfigs map[string]map[string]interface{} `json:"-"`
 }
 
 // UnmarshalJSON 自定义反序列化：对老配置（缺 katexEnabled 字段）默认开 KaTeX。
@@ -68,9 +75,37 @@ func (c *ThemeConfig) UnmarshalJSON(data []byte) error {
 		if _, ok := raw["katexEnabled"]; !ok {
 			c.KatexEnabled = true
 		}
+		// 文章 / 标签网址前缀：空串表示「精简」（放在站点根目录），是用户的明确选择；
+		// 只有配置里根本没有这一项时才补默认值。后续全链路只认这里得出的值，不得再「空就回退」。
+		// 两项从首个版本起就写在默认配置里、界面也会把空值回显成默认，所以空串只可能来自用户选择。
+		// 分类前缀（categoryPath）不同：它是后加的，老配置经应用回写后会出现并非用户选择的空串，
+		// 因此分类仍按「空就用默认」处理（见 engine.categoryPathOf），不支持精简模式。
+		if _, ok := raw["postPath"]; !ok {
+			c.PostPath = DefaultPostPath
+		}
+		if _, ok := raw["tagPath"]; !ok {
+			c.TagPath = DefaultTagPath
+		}
 	}
+	// 前缀会被拼进输出目录，含路径分隔符或 .. 会把文件写到站点目录之外，非法值回退默认
+	c.PostPath = safeURLPrefix(c.PostPath, DefaultPostPath)
+	c.TagPath = safeURLPrefix(c.TagPath, DefaultTagPath)
 	return nil
 }
+
+// safeURLPrefix 保留空串（精简模式），含路径分隔符或 .. 的非法值回退到 fallback。
+func safeURLPrefix(v, fallback string) string {
+	if strings.ContainsAny(v, `/\`) || strings.Contains(v, "..") {
+		return fallback
+	}
+	return v
+}
+
+// 文章与标签网址前缀的默认值（「默认」模式）。
+const (
+	DefaultPostPath = "post"
+	DefaultTagPath  = "tag"
+)
 
 // Validate 校验主题配置
 func (c *ThemeConfig) Validate() error {

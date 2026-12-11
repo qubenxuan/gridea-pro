@@ -69,6 +69,8 @@ func categoryTestData(themeName string) *template.TemplateData {
 			SiteName:     "Test Site",
 			PostPageSize: 10,
 			ThemeName:    themeName,
+			PostPath:     DefaultPostPath,
+			TagPath:      DefaultTagPath,
 		},
 		// 内置主题的 head 片段会读 site.customConfig.*，缺了它 EJS 会直接抛错
 		Site: template.SiteView{
@@ -83,7 +85,6 @@ func categoryTestData(themeName string) *template.TemplateData {
 }
 
 // builtinThemesWithCategoryTemplates 是随包分发、应当自带分类模板的主题。
-// claudo-theme 不在列：它只有 links.html，连 index/post/tag 都没有。
 var builtinThemesWithCategoryTemplates = []string{
 	"simple", "notes", "fly", "amore",
 	"amore-jinja2", "inotes", "letters-theme", "flavor-theme",

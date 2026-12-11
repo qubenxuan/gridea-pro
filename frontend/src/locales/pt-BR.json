@@ -709,11 +709,15 @@
     },
     "render": {
       "failed": "Falha na renderização"
+    },
+    "theme": {
+      "staleForm": "O site ou o tema mudou desde que esta página foi aberta. Reabra as configurações e salve novamente."
     }
   },
   "editor": {
     "copyHtmlSuccess": "HTML copiado",
     "copyHtmlFailed": "Falha ao copiar HTML",
-    "serializeFailed": "Falha ao serializar o conteúdo; mantida a última versão válida."
+    "serializeFailed": "Falha ao serializar o conteúdo; mantida a última versão válida.",
+    "imageInsertFailed": "Não foi possível inserir a imagem \"{name}\": {reason}"
   }
 }

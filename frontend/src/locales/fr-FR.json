@@ -709,11 +709,15 @@
     },
     "render": {
       "failed": "Échec du rendu"
+    },
+    "theme": {
+      "staleForm": "Le site ou le thème a changé depuis l’ouverture de cette page. Rouvrez les réglages puis enregistrez à nouveau."
     }
   },
   "editor": {
     "copyHtmlSuccess": "HTML copié",
     "copyHtmlFailed": "Échec de la copie du HTML",
-    "serializeFailed": "Échec de la sérialisation du contenu ; dernière version valide conservée."
+    "serializeFailed": "Échec de la sérialisation du contenu ; dernière version valide conservée.",
+    "imageInsertFailed": "Impossible d'insérer l'image « {name} » : {reason}"
   }
 }

@@ -94,22 +94,6 @@
       </div>
 
       <div class="grid grid-cols-[180px_1fr] items-start gap-4">
-        <label class="text-sm font-medium text-right text-muted-foreground pt-2">{{ $t('category.urlPath') }}</label>
-        <div class="w-full max-w-sm">
-          <Select v-model="categoryPathSelectValue">
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="category" title="example.com/category/xxx">{{ $t('settings.theme.default') }}</SelectItem>
-              <SelectItem value="__empty__" title="example.com/xxx">{{ $t('article.concise') }}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-
-      <div class="grid grid-cols-[180px_1fr] items-start gap-4">
         <label class="text-sm font-medium text-right text-muted-foreground pt-2">{{ $t('settings.basic.dateFormat')
           }}</label>
         <div class="w-full max-w-sm">
@@ -218,12 +202,15 @@ import {
 import ga from '@/helpers/analytics'
 import { domain } from '@/wailsjs/go/models'
 import { EventsEmit, EventsOnce, BrowserOpenURL } from '@/wailsjs/runtime'
+import { saveErrorMessage } from '@/helpers/error-i18n'
 import { SaveThemeConfigFromFrontend } from '@/wailsjs/go/facade/ThemeFacade'
 import { GetImageOptimizeSetting, SaveImageOptimizeSettingFromFrontend } from '@/wailsjs/go/facade/ImageOptimizeSettingFacade'
 
 const { t } = useI18n()
 const router = useRouter()
 const siteStore = useSiteStore()
+// 表单所属的站点，保存时交给后端核对，防止切站后用旧表单覆盖当前站点
+const formSiteDir = siteStore.site.appDir
 
 const form = reactive({
   themeName: '',
@@ -284,12 +271,6 @@ const tagPathSelectValue = computed({
   },
 })
 
-const categoryPathSelectValue = computed({
-  get: () => (form.categoryPath === '' ? '__empty__' : String(form.categoryPath || '')),
-  set: (val: string) => {
-    form.categoryPath = val === '__empty__' ? '' : val
-  },
-})
 
 const urlFormats = UrlFormats
 
@@ -303,7 +284,7 @@ const saveTheme = async () => {
   })
 
   try {
-    await SaveThemeConfigFromFrontend(themeConfig)
+    await SaveThemeConfigFromFrontend(themeConfig, formSiteDir)
 
     // 保存 WebP 转换设置
     await SaveImageOptimizeSettingFromFrontend(
@@ -320,7 +301,7 @@ const saveTheme = async () => {
     EventsEmit('app-site-reload')
   } catch (e) {
     console.error('保存主题失败:', e)
-    toast.error(t('settings.theme.saveFailed'))
+    toast.error(saveErrorMessage(e, t))
   }
 }
 
@@ -336,8 +317,9 @@ onMounted(async () => {
   form.feedEnabled = typeof config.feedEnabled === 'boolean' ? config.feedEnabled : true
   form.feedFullText = config.feedFullText
   form.feedCount = config.feedCount || DEFAULT_FEED_COUNT
-  form.postPath = config.postPath || DEFAULT_POST_PATH
-  form.tagPath = config.tagPath || DEFAULT_TAG_PATH
+  // 空串是「精简」模式，用 ?? 而不是 ||，否则选了精简再打开会显示成默认、一保存就被改回去
+  form.postPath = config.postPath ?? DEFAULT_POST_PATH
+  form.tagPath = config.tagPath ?? DEFAULT_TAG_PATH
   form.categoryPath = config.categoryPath || DEFAULT_CATEGORY_PATH
   form.katexEnabled = typeof config.katexEnabled === 'boolean' ? config.katexEnabled : true
 
